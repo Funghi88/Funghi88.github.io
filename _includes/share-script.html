@@ -7,6 +7,22 @@
     <button type="button" class="share-pill-btn" id="wechat-copy-snippet">一键复制配文与链接</button>
   </div>
 </div>
+
+<!-- 1-Click Dreamy X / Social Share Card PNG Generator Modal -->
+<div class="share-card-modal" id="share-card-modal" hidden>
+  <div class="share-card-modal-box">
+    <button type="button" class="wechat-modal-close" id="share-card-close" aria-label="Close">×</button>
+    <h3 class="share-card-modal-title">✦ 小空间专属分享卡 · Share Card for X</h3>
+    <p class="share-card-modal-sub">一键复制或下载高清卡片图，发到 X / 小红书 / 朋友圈，邀请大家来你的粉色星空与白云天空玩耍</p>
+    <canvas class="share-card-canvas" id="share-card-canvas" width="1200" height="675"></canvas>
+    <div class="share-card-actions">
+      <button type="button" class="share-pill-btn share-card-primary" id="share-card-copy-img">⌘ 复制图片（可直接 ⌘V 发 X）</button>
+      <button type="button" class="share-pill-btn" id="share-card-download">↓ 下载高清 PNG</button>
+      <button type="button" class="share-pill-btn" id="share-card-open-x">𝕏 去 X 分享喜悦 →</button>
+    </div>
+  </div>
+</div>
+
 <div class="share-toast" id="share-toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -16,8 +32,17 @@
   var modalQr = document.getElementById('wechat-modal-qr');
   var modalClose = document.getElementById('wechat-modal-close');
   var modalCopyBtn = document.getElementById('wechat-copy-snippet');
+
+  var cardModal = document.getElementById('share-card-modal');
+  var cardCanvas = document.getElementById('share-card-canvas');
+  var cardClose = document.getElementById('share-card-close');
+  var cardCopyImgBtn = document.getElementById('share-card-copy-img');
+  var cardDownloadBtn = document.getElementById('share-card-download');
+  var cardOpenXBtn = document.getElementById('share-card-open-x');
+
   var toastTimer = null;
   var activeModalSnippet = '';
+  var activeCardPayload = { title: '', excerpt: '', url: '', cover: '' };
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -26,7 +51,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function() {
       toastEl.classList.remove('visible');
-    }, 2000);
+    }, 2400);
   }
 
   function copyText(text, okMsg) {
@@ -43,6 +68,263 @@
       document.body.removeChild(ta);
     }
   }
+
+  // Word-wrap helper supporting both Chinese characters and English words cleanly
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    var lines = [];
+    var current = '';
+    var chars = Array.from(text || '');
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      var test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+        // Avoid splitting an English word mid-letter if possible
+        var lastSpace = current.lastIndexOf(' ');
+        if (lastSpace > 0 && /[A-Za-z]/.test(ch)) {
+          lines.push(current.slice(0, lastSpace));
+          current = current.slice(lastSpace + 1) + ch;
+        } else {
+          lines.push(current);
+          current = ch;
+        }
+        if (lines.length >= maxLines) {
+          lines[maxLines - 1] = lines[maxLines - 1].replace(/.$/, '…');
+          return lines;
+        }
+      } else {
+        current = test;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    return lines;
+  }
+
+  function drawShareCard(payload) {
+    if (!cardCanvas) return;
+    var ctx = cardCanvas.getContext('2d');
+    var W = 1200, H = 675;
+
+    function paintBase(coverImg) {
+      // 1. Signature Pink Starry Sky -> Creamy Glacier Blue Sky gradient
+      var skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, '#F0BBDD');
+      skyGrad.addColorStop(0.36, '#F4CEE7');
+      skyGrad.addColorStop(0.56, '#EDF5F7');
+      skyGrad.addColorStop(1, '#E2F0F5');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Twinkling stars + graceful meteor in top pink sky
+      for (var s = 0; s < 48; s++) {
+        var sx = ((s * 97 + 43) % (W - 60)) + 30;
+        var sy = ((s * 53 + 19) % 240) + 18;
+        var sr = (s % 4 === 0) ? 4.5 : (1.5 + (s % 3) * 0.8);
+        ctx.fillStyle = (s % 3 === 0) ? 'rgba(255, 251, 232, 0.85)' : 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        if (s % 4 === 0) {
+          ctx.moveTo(sx, sy - sr * 1.8);
+          ctx.quadraticCurveTo(sx + sr * 0.3, sy - sr * 0.3, sx + sr * 1.8, sy);
+          ctx.quadraticCurveTo(sx + sr * 0.3, sy + sr * 0.3, sx, sy + sr * 1.8);
+          ctx.quadraticCurveTo(sx - sr * 0.3, sy + sr * 0.3, sx - sr * 1.8, sy);
+          ctx.quadraticCurveTo(sx - sr * 0.3, sy - sr * 0.3, sx, sy - sr * 1.8);
+        } else {
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      // Luminous shooting star across upper right
+      var mGrad = ctx.createLinearGradient(980, 74, 780, 146);
+      mGrad.addColorStop(0, 'rgba(255,255,255,0.96)');
+      mGrad.addColorStop(0.4, 'rgba(155,224,248,0.68)');
+      mGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = mGrad;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(980, 74);
+      ctx.lineTo(780, 146);
+      ctx.stroke();
+
+      // 3. Soft creamy marshmallow clouds in lower blue corners
+      var cloudSpots = [
+        { x: 110, y: 590, r: 120 }, { x: 220, y: 615, r: 100 },
+        { x: 1070, y: 580, r: 130 }, { x: 960, y: 625, r: 95 }
+      ];
+      cloudSpots.forEach(function(cl) {
+        var cg = ctx.createRadialGradient(cl.x, cl.y, 12, cl.x, cl.y, cl.r);
+        cg.addColorStop(0, 'rgba(255,254,252,0.92)');
+        cg.addColorStop(0.6, 'rgba(252,235,244,0.45)');
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 4. Translucent Ivory Frosted Atelier Card
+      var cx = 86, cy = 88, cw = W - 172, ch = H - 176, cr = 26;
+      ctx.save();
+      ctx.shadowColor = 'rgba(21, 22, 24, 0.10)';
+      ctx.shadowBlur = 42;
+      ctx.shadowOffsetY = 16;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, cr);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, cr);
+      ctx.stroke();
+
+      var hasImg = !!(coverImg && coverImg.width > 0);
+      var textMaxW = hasImg ? (cw - 390) : (cw - 128);
+      var textX = cx + 64;
+
+      // Top couture micro-tag
+      ctx.fillStyle = '#D9468F';
+      ctx.font = '500 17px "Inter", -apple-system, sans-serif';
+      ctx.fillText('✦  ANNABELLE\'S SPACE  ·  FUNGHI88.GITHUB.IO', textX, cy + 68);
+
+      // Headline
+      ctx.fillStyle = '#151618';
+      var isAsciiTitle = /^[\x00-\x7F\s—–’'“”.,:;!?()-]+$/.test(payload.title || '');
+      ctx.font = isAsciiTitle
+        ? '500 44px "Cormorant Garamond", Georgia, serif'
+        : '500 40px "LXGW WenKai Screen", "PingFang SC", serif';
+      var titleLines = wrapCanvasText(ctx, payload.title, textMaxW, 3);
+      var ty = cy + 138;
+      titleLines.forEach(function(line) {
+        ctx.fillText(line, textX, ty);
+        ty += isAsciiTitle ? 54 : 56;
+      });
+
+      // Hairline Chanel short bar
+      ctx.fillStyle = 'rgba(21, 22, 24, 0.25)';
+      ctx.fillRect(textX, ty - 14, 44, 1.5);
+
+      // Excerpt / invitation
+      ctx.fillStyle = '#555B62';
+      ctx.font = '300 22px "LXGW WenKai Screen", "Inter", -apple-system, sans-serif';
+      var exLines = wrapCanvasText(ctx, payload.excerpt, textMaxW, 3);
+      var ey = ty + 28;
+      exLines.forEach(function(line) {
+        ctx.fillText(line, textX, ey);
+        ey += 34;
+      });
+
+      // Right framed editorial cover thumbnail
+      if (hasImg) {
+        var iw = 264, ih = 352;
+        var ix = cx + cw - iw - 54;
+        var iy = cy + (ch - ih) / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, iw, ih, 16);
+        ctx.clip();
+        var scale = Math.max(iw / coverImg.width, ih / coverImg.height);
+        var dw = coverImg.width * scale;
+        var dh = coverImg.height * scale;
+        ctx.drawImage(coverImg, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Bottom signature line
+      ctx.fillStyle = '#8C949B';
+      ctx.font = 'italic 21px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('Simplicity holds depth — that is truth.', textX, cy + ch - 44);
+    }
+
+    if (payload.cover) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function() { paintBase(img); };
+      img.onerror = function() { paintBase(null); };
+      img.src = payload.cover;
+    } else {
+      paintBase(null);
+    }
+  }
+
+  function openShareCard(payload) {
+    activeCardPayload = payload;
+    drawShareCard(payload);
+    if (cardModal) cardModal.hidden = false;
+    if (window.AnnabelleAudio) window.AnnabelleAudio.playStarBling(false);
+  }
+
+  if (cardClose && cardModal) {
+    cardClose.addEventListener('click', function() { cardModal.hidden = true; });
+    cardModal.addEventListener('click', function(e) {
+      if (e.target === cardModal) cardModal.hidden = true;
+    });
+  }
+
+  if (cardDownloadBtn && cardCanvas) {
+    cardDownloadBtn.addEventListener('click', function() {
+      var link = document.createElement('a');
+      link.download = 'annabelle-space-card.png';
+      link.href = cardCanvas.toDataURL('image/png');
+      link.click();
+      showToast('已下载高清分享图 ✓');
+    });
+  }
+
+  if (cardCopyImgBtn && cardCanvas) {
+    cardCopyImgBtn.addEventListener('click', function() {
+      if (navigator.clipboard && window.ClipboardItem) {
+        cardCanvas.toBlob(function(blob) {
+          if (!blob) return;
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function() {
+            showToast('图片已复制！去 X 直接 ⌘V 粘贴即可 ✓');
+          }).catch(function() {
+            showToast('浏览器限制剪贴板图片，请点右侧「下载高清 PNG」');
+          });
+        }, 'image/png');
+      } else {
+        showToast('请点击「下载高清 PNG」后上传到 X');
+      }
+    });
+  }
+
+  if (cardOpenXBtn) {
+    cardOpenXBtn.addEventListener('click', function() {
+      var isEn = document.documentElement.lang === 'en';
+      var intro = isEn
+        ? ('Come wander under my starry pink & marshmallow-cloud sky ✦ ' + activeCardPayload.title)
+        : ('欢迎来我的粉色星空与白云小空间坐坐 ✦ ' + activeCardPayload.title);
+      var xUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(intro) + '&url=' + encodeURIComponent(activeCardPayload.url);
+      window.open(xUrl, '_blank', 'noopener,noreferrer,width=580,height=480');
+    });
+  }
+
+  // Top-nav ✦ Space Card Trigger (share the entire magical blog space anytime!)
+  document.querySelectorAll('.space-card-trigger').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var isEn = document.documentElement.lang === 'en';
+      var postArticle = document.querySelector('article[data-page-type="post"]');
+      var postBar = document.querySelector('.share-bar.share-wrap');
+      if (postArticle && postBar) {
+        var url = (isEn && postBar.getAttribute('data-url-en')) ? postBar.getAttribute('data-url-en') : postBar.getAttribute('data-url');
+        var title = isEn ? (postBar.getAttribute('data-title-en') || postBar.getAttribute('data-title-zh')) : postBar.getAttribute('data-title-zh');
+        var excerpt = isEn ? (postBar.getAttribute('data-excerpt-en') || postBar.getAttribute('data-excerpt-zh')) : postBar.getAttribute('data-excerpt-zh');
+        openShareCard({ title: title, excerpt: excerpt, url: url, cover: postBar.getAttribute('data-cover') || '' });
+      } else {
+        openShareCard({
+          title: isEn ? "Annabelle's Dreamy Atelier" : '在粉色星空与棉花糖白云之间',
+          excerpt: isEn
+            ? 'A quiet personal space for AI-native building, design taste, starry meteors, and daytime cloud fireworks.'
+            : '一个属于自己的小小精神角落：用 AI 建造顺手的工具、记录设计与生活的体悟，顺便在云朵里放几朵烟花。',
+          url: window.location.origin + (isEn ? '/en/' : '/'),
+          cover: '/assets/images/posts/2026-12-15-building-labelle/cover.jpg'
+        });
+      }
+    });
+  });
 
   if (modalClose && modalEl) {
     modalClose.addEventListener('click', function() { modalEl.hidden = true; });
@@ -75,6 +357,7 @@
     var titleEn = wrap.getAttribute('data-title-en') || '';
     var excerptZh = wrap.getAttribute('data-excerpt-zh') || '';
     var excerptEn = wrap.getAttribute('data-excerpt-en') || '';
+    var cover = wrap.getAttribute('data-cover') || '';
     var trigger = wrap.querySelector('.share-trigger');
     var menu = wrap.querySelector('.share-menu');
 
@@ -108,7 +391,9 @@
         var snippetEn = title + '\n' + (excerpt ? excerpt + '\n' : '') + url;
 
         var shareUrl = '';
-        if (platform === 'x') {
+        if (platform === 'card') {
+          openShareCard({ title: title, excerpt: excerpt, url: url, cover: cover });
+        } else if (platform === 'x') {
           shareUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url);
         } else if (platform === 'threads') {
           shareUrl = 'https://www.threads.net/intent/post?text=' + encodeURIComponent(title + ' ' + url);

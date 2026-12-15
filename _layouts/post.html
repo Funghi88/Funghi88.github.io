@@ -80,10 +80,12 @@ layout: default
       data-title-zh="{{ share_title_zh | escape }}"
       data-title-en="{{ share_title_en | escape }}"
       data-excerpt-zh="{{ share_excerpt_zh | escape }}"
-      data-excerpt-en="{{ share_excerpt_en | escape }}">
+      data-excerpt-en="{{ share_excerpt_en | escape }}"
+      data-cover="{% if page.cover or page.image %}{{ page.cover | default: page.image.path | default: page.image | relative_url }}{% endif %}">
       <span class="share-bar-label">Share</span>
+      <button type="button" class="share-pill-btn share-option" data-platform="card"><span class="pill-ico">✦</span> 生成 X 分享图</button>
       <button type="button" class="share-pill-btn share-option" data-platform="wechat"><span class="pill-ico">◎</span> 微信扫码</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="snippet"><span class="pill-ico">✦</span> 复制转发文案</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="snippet"><span class="pill-ico">✎</span> 复制转发文案</button>
       <button type="button" class="share-pill-btn share-option" data-platform="x"><span class="pill-ico">𝕏</span></button>
       <button type="button" class="share-pill-btn share-option" data-platform="threads"><span class="pill-ico">@</span> Threads</button>
       <button type="button" class="share-pill-btn share-option" data-platform="linkedin"><span class="pill-ico">in</span> LinkedIn</button>

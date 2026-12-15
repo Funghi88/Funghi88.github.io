@@ -1,7 +1,9 @@
 <canvas id="sky-fireworks-canvas" aria-hidden="true"></canvas>
 <script>
-// Coordinated Couture Fireworks on the Glacier-Blue Sky
-// Echoes the Rose Pink (#F0BBDD / #D9468F) of the Hero Banner above so pink & blue skies feel unified.
+// Dreamy Daytime Blue Sky Engine:
+// - Pillowy creamy marshmallow clouds rising softly under your Fairy Magic Wand
+// - Couture rose-pink, champagne & pearl fireworks weaving seamlessly between the clouds
+// - Ambient drifting clouds so the entire blue space feels creamy, peaceful, and magical
 (function() {
   'use strict';
   var canvas = document.getElementById('sky-fireworks-canvas');
@@ -11,18 +13,52 @@
   var ctx = canvas.getContext('2d');
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var W = 0, H = 0;
+  var ambientClouds = [];
+  var magicClouds = [];
   var rockets = [];
   var bursts = [];
-  var lastTrail = 0;
+  var lastCloudEmit = 0;
+  var lastWandSpark = 0;
 
-  // Palette borrows the exact couture pinks from the header + pearl white & champagne silver
+  // Echoes the pink hero sky + warm cream & champagne fairy sparkles
   var palette = [
-    [217, 70, 143],   // Couture Barbie Pink (#D9468F)
-    [240, 187, 221],  // Hero Blush Rose (#F0BBDD)
-    [232, 132, 186],  // Soft Silk Rose
-    [122, 196, 224],  // Glacier Sky Accent
+    [217, 70, 143],   // Couture Barbie Pink
+    [240, 187, 221],  // Hero Blush Rose
+    [235, 138, 190],  // Silk Rose
+    [255, 224, 178],  // Warm Cream Gold
     [255, 255, 255]   // Pearl White
   ];
+
+  function createCloudPuffs(scale) {
+    // Sculpted marshmallow cloud silhouette: 5–7 overlapping creamy puffs
+    var base = 36 * scale;
+    return [
+      { ox: -base * 1.15, oy: base * 0.16, r: base * 0.82, warm: false },
+      { ox: -base * 0.52, oy: -base * 0.24, r: base * 1.05, warm: true },
+      { ox: base * 0.14,  oy: -base * 0.36, r: base * 1.18, warm: true },
+      { ox: base * 0.85,  oy: -base * 0.10, r: base * 0.94, warm: false },
+      { ox: base * 1.32,  oy: base * 0.22,  r: base * 0.72, warm: false },
+      { ox: -base * 0.10, oy: base * 0.24,  r: base * 1.02, warm: false }
+    ];
+  }
+
+  function seedAmbientClouds() {
+    ambientClouds = [];
+    var count = W > 1000 ? 6 : 4;
+    for (var i = 0; i < count; i++) {
+      var scale = 1.25 + Math.random() * 1.05;
+      ambientClouds.push({
+        x: Math.random() * W,
+        y: Math.max(210, H * 0.26 + Math.random() * (H * 0.64)),
+        vx: 0.14 + Math.random() * 0.22,
+        vy: 0,
+        scale: scale,
+        alpha: 0.38 + Math.random() * 0.22,
+        puffs: createCloudPuffs(scale),
+        blush: i % 2 === 0
+      });
+    }
+  }
 
   function resize() {
     W = window.innerWidth;
@@ -30,25 +66,72 @@
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (ambientClouds.length === 0) seedAmbientClouds();
   }
 
   function isInBlueSky(clientY) {
     var banner = document.getElementById('hero-banner');
     if (!banner) return true;
     var rect = banner.getBoundingClientRect();
-    return clientY > rect.bottom - 12;
+    return clientY > rect.bottom - 14;
   }
 
-  function bloomFirework(x, y, intensity) {
+  function spawnRisingCloud(x, y, scaleBoost) {
+    if (magicClouds.length > 16) magicClouds.shift();
+    var scale = (0.78 + Math.random() * 0.65) * (scaleBoost || 1.0);
+    magicClouds.push({
+      x: x + (Math.random() - 0.5) * 34,
+      y: y + 18,
+      vx: (Math.random() - 0.5) * 0.38,
+      vy: -(0.38 + Math.random() * 0.45), // floats softly upward like cotton candy
+      scale: scale,
+      grow: 0.52,
+      life: 1.0,
+      decay: 0.0042 + Math.random() * 0.0025,
+      puffs: createCloudPuffs(scale),
+      blush: Math.random() > 0.35
+    });
+  }
+
+  function drawMarshmallowCloud(c, opacity) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    var gScale = c.grow !== undefined ? c.grow : 1.0;
+    ctx.scale(gScale, gScale);
+
+    // Subtle rosy-cream sunlit under-glow so the cloud feels soft, warm, and marshmallow-like
+    for (var i = 0; i < c.puffs.length; i++) {
+      var pf = c.puffs[i];
+      var grad = ctx.createRadialGradient(pf.ox - pf.r * 0.18, pf.oy - pf.r * 0.22, pf.r * 0.08, pf.ox, pf.oy, pf.r);
+      if (pf.warm) {
+        grad.addColorStop(0, 'rgba(255, 254, 252, ' + (0.94 * opacity) + ')');
+        grad.addColorStop(0.58, 'rgba(255, 249, 245, ' + (0.68 * opacity) + ')');
+        grad.addColorStop(1, 'rgba(255, 244, 248, 0)');
+      } else {
+        grad.addColorStop(0, 'rgba(255, 255, 255, ' + (0.86 * opacity) + ')');
+        grad.addColorStop(0.62, c.blush
+          ? 'rgba(252, 232, 243, ' + (0.48 * opacity) + ')'
+          : 'rgba(245, 250, 253, ' + (0.50 * opacity) + ')');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pf.ox, pf.oy, pf.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function bloomFirework(x, y, intensity, withSound) {
     var scale = intensity || 1.0;
-    var count = Math.floor((22 + Math.random() * 14) * scale);
-    var primary = palette[Math.floor(Math.random() * 3)]; // always anchored in pink/rose!
-    var secondary = palette[3 + Math.floor(Math.random() * 2)]; // sky or pearl highlight
+    var count = Math.floor((24 + Math.random() * 14) * scale);
+    var primary = palette[Math.floor(Math.random() * 3)];
+    var secondary = palette[3 + Math.floor(Math.random() * 2)];
 
     for (var i = 0; i < count; i++) {
-      var angle = (Math.PI * 2 * i) / count + (Math.random() * 0.18 - 0.09);
-      var ringLayer = (i % 2 === 0) ? 1.0 : 0.62;
-      var speed = (1.6 + Math.random() * 2.5) * ringLayer * scale;
+      var angle = (Math.PI * 2 * i) / count + (Math.random() * 0.16 - 0.08);
+      var ring = (i % 2 === 0) ? 1.0 : 0.58;
+      var speed = (1.5 + Math.random() * 2.4) * ring * scale;
       var col = (i % 3 === 0) ? secondary : primary;
       bursts.push({
         x: x,
@@ -57,19 +140,23 @@
         py: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        r: (1.1 + Math.random() * 1.1) * scale,
+        r: (1.2 + Math.random() * 1.2) * scale,
         life: 1.0,
-        decay: 0.011 + Math.random() * 0.010,
+        decay: 0.011 + Math.random() * 0.009,
         color: col,
-        gravity: 0.028
+        gravity: 0.022,
+        isStar: i % 4 === 0
       });
+    }
+    if (withSound && window.AnnabelleAudio) {
+      window.AnnabelleAudio.playFireworkHarp();
     }
   }
 
-  function launchRocket(targetX, targetY, intensity) {
-    var startY = Math.min(H + 10, targetY + 110 + Math.random() * 90);
-    var startX = targetX + (Math.random() - 0.5) * 40;
-    var steps = 26;
+  function launchRocket(targetX, targetY, intensity, withSound) {
+    var startY = Math.min(H + 10, targetY + 100 + Math.random() * 80);
+    var startX = targetX + (Math.random() - 0.5) * 36;
+    var steps = 24;
     rockets.push({
       x: startX,
       y: startY,
@@ -79,33 +166,110 @@
       vy: (targetY - startY) / steps,
       targetY: targetY,
       intensity: intensity || 1.0,
-      life: 1.0
+      withSound: !!withSound
     });
   }
 
-  function emitSoftDust(x, y) {
-    var col = palette[Math.floor(Math.random() * 3)];
+  function emitWandSpark(x, y) {
+    var col = palette[Math.floor(Math.random() * palette.length)];
     var a = Math.random() * Math.PI * 2;
-    var sp = 0.25 + Math.random() * 0.85;
+    var sp = 0.35 + Math.random() * 1.15;
     bursts.push({
       x: x,
       y: y,
       px: x,
       py: y,
       vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp - 0.2,
-      r: 0.85 + Math.random() * 0.9,
-      life: 0.72,
-      decay: 0.022 + Math.random() * 0.016,
+      vy: Math.sin(a) * sp - 0.3,
+      r: 1.0 + Math.random() * 1.3,
+      life: 0.85,
+      decay: 0.018 + Math.random() * 0.014,
       color: col,
-      gravity: 0.012
+      gravity: 0.012,
+      isStar: Math.random() > 0.4
     });
+  }
+
+  function drawTinyStar(x, y, size, col, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + alpha + ')';
+    ctx.beginPath();
+    var inner = size * 0.25;
+    ctx.moveTo(0, -size);
+    ctx.quadraticCurveTo(inner, -inner, size, 0);
+    ctx.quadraticCurveTo(inner, inner, 0, size);
+    ctx.quadraticCurveTo(-inner, inner, -size, 0);
+    ctx.quadraticCurveTo(-inner, -inner, 0, -size);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function frame() {
     ctx.clearRect(0, 0, W, H);
 
-    // Rising delicate silk rockets
+    // Layer 1: Gentle ambient daytime marshmallow clouds drifting across the sky
+    for (var a = 0; a < ambientClouds.length; a++) {
+      var ac = ambientClouds[a];
+      ac.x += ac.vx;
+      if (ac.x - 220 > W) ac.x = -220;
+      drawMarshmallowCloud(ac, ac.alpha);
+    }
+
+    // Layer 2: Back half of weaving fireworks (tucked behind rising clouds!)
+    for (var i = bursts.length - 1; i >= 0; i--) {
+      var b = bursts[i];
+      b.px = b.x;
+      b.py = b.y;
+      b.vx *= 0.974;
+      b.vy = b.vy * 0.974 + b.gravity;
+      b.x += b.vx;
+      b.y += b.vy;
+      b.life -= b.decay;
+      if (b.life <= 0) {
+        bursts.splice(i, 1);
+        continue;
+      }
+
+      var c = b.color;
+      var alpha = Math.max(0, b.life * 0.84);
+
+      ctx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (alpha * 0.62) + ')';
+      ctx.lineWidth = b.r * 0.95;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.px, b.py);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      if (b.isStar) {
+        drawTinyStar(b.x, b.y, b.r * 2.2 * b.life, c, alpha);
+      } else {
+        ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * (0.45 + b.life * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Layer 3: Rising cotton-candy clouds summoned by your Fairy Magic Wand
+    for (var m = magicClouds.length - 1; m >= 0; m--) {
+      var mc = magicClouds[m];
+      mc.x += mc.vx;
+      mc.y += mc.vy;
+      mc.grow += (1.16 - mc.grow) * 0.035;
+      mc.life -= mc.decay;
+      if (mc.life <= 0) {
+        magicClouds.splice(m, 1);
+        continue;
+      }
+      var fadeIn = Math.min(1, (1 - mc.life) * 8);
+      var fadeOut = Math.min(1, mc.life * 2.2);
+      drawMarshmallowCloud(mc, 0.72 * fadeIn * fadeOut);
+    }
+
+    // Layer 4: Rising firework silk ribbons weaving cleanly over clouds
     for (var r = rockets.length - 1; r >= 0; r--) {
       var rk = rockets[r];
       rk.px = rk.x;
@@ -113,95 +277,65 @@
       rk.x += rk.vx;
       rk.y += rk.vy;
 
-      ctx.strokeStyle = 'rgba(217, 70, 143, 0.42)';
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = 'rgba(217, 70, 143, 0.50)';
+      ctx.lineWidth = 1.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(rk.px, rk.py);
       ctx.lineTo(rk.x, rk.y);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.beginPath();
-      ctx.arc(rk.x, rk.y, 1.8, 0, Math.PI * 2);
-      ctx.fill();
+      drawTinyStar(rk.x, rk.y, 4.2, [255, 255, 255], 0.92);
 
       if (rk.y <= rk.targetY) {
-        bloomFirework(rk.x, rk.y, rk.intensity);
+        bloomFirework(rk.x, rk.y, rk.intensity, rk.withSound);
         rockets.splice(r, 1);
       }
-    }
-
-    // Blooming couture peony/willow sparks
-    for (var i = bursts.length - 1; i >= 0; i--) {
-      var b = bursts[i];
-      b.px = b.x;
-      b.py = b.y;
-      b.vx *= 0.972;
-      b.vy = b.vy * 0.972 + b.gravity;
-      b.x += b.vx;
-      b.y += b.vy;
-      b.life -= b.decay;
-
-      if (b.life <= 0) {
-        bursts.splice(i, 1);
-        continue;
-      }
-
-      var c = b.color;
-      var alpha = Math.max(0, b.life * 0.78);
-
-      // Fine trailing hairline tail
-      ctx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (alpha * 0.65) + ')';
-      ctx.lineWidth = b.r * 0.9;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(b.px, b.py);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-
-      // Delicate glowing star tip
-      ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r * (0.45 + b.life * 0.55), 0, Math.PI * 2);
-      ctx.fill();
     }
 
     requestAnimationFrame(frame);
   }
 
-  // Subtle rose-pearl stardust trail when gliding over the blue negative space
+  // Gliding your Fairy Magic Wand across the blue sky summons pillowy cotton clouds + weaving firework sparks!
   document.addEventListener('mousemove', function(e) {
     if (!isInBlueSky(e.clientY)) return;
-    if (e.target.closest('.content-paper, .post-card, .archive-controls, .archive-index, .search-overlay-content')) return;
+    if (e.target.closest('.content-paper, .post-card, .archive-controls, .archive-index, .search-overlay-content, .wechat-modal-card, .share-card-modal-box')) return;
     var now = Date.now();
-    if (now - lastTrail > 48) {
-      lastTrail = now;
-      emitSoftDust(e.clientX, e.clientY);
-      if (Math.random() < 0.14 && bursts.length < 180) {
-        bloomFirework(e.clientX, e.clientY, 0.52);
+    if (now - lastWandSpark > 42) {
+      lastWandSpark = now;
+      emitWandSpark(e.clientX, e.clientY);
+      if (Math.random() < 0.24 && bursts.length < 220) {
+        bloomFirework(e.clientX + (Math.random() - 0.5) * 32, e.clientY + (Math.random() - 0.5) * 24, 0.58, false);
+      }
+    }
+    if (now - lastCloudEmit > 260) {
+      lastCloudEmit = now;
+      spawnRisingCloud(e.clientX, e.clientY, 1.0);
+      if (window.AnnabelleAudio && Math.random() < 0.35) {
+        window.AnnabelleAudio.playCloudWhoosh();
       }
     }
   });
 
-  // Click anywhere in the blue negative space to bloom a graceful rose firework
+  // Clicking in the blue sky blooms a lush rose firework + big fluffy marshmallow cloud + fairy harp chord!
   document.addEventListener('click', function(e) {
     if (!isInBlueSky(e.clientY)) return;
-    if (e.target.closest('a, button, input, select, .content-paper, .post-card, .archive-controls, .archive-index, .share-menu, .wechat-modal-card')) return;
-    launchRocket(e.clientX, e.clientY, 0.95);
+    if (e.target.closest('a, button, input, select, .content-paper, .post-card, .archive-controls, .archive-index, .share-menu, .wechat-modal-card, .share-card-modal-box')) return;
+    spawnRisingCloud(e.clientX, e.clientY + 12, 1.35);
+    launchRocket(e.clientX, e.clientY - 24, 1.05, true);
   });
 
-  // Calm ambient rose firework in the far side margins every ~5.8s to echo the pink sky above
+  // Calm ambient rose firework blooming in the far blue side margins every ~6s
   setInterval(function() {
-    if (document.hidden || W < 960 || bursts.length > 140) return;
+    if (document.hidden || W < 960 || bursts.length > 150) return;
     var onLeft = Math.random() > 0.5;
     var marginW = Math.max(60, (W - 1180) / 2);
     var fx = onLeft
       ? (24 + Math.random() * Math.max(40, marginW - 20))
       : (W - 24 - Math.random() * Math.max(40, marginW - 20));
-    var fy = Math.max(240, H * 0.28 + Math.random() * (H * 0.45));
-    launchRocket(fx, fy, 0.72);
-  }, 5800);
+    var fy = Math.max(250, H * 0.28 + Math.random() * (H * 0.45));
+    launchRocket(fx, fy, 0.72, false);
+  }, 6000);
 
   window.addEventListener('resize', resize);
   resize();

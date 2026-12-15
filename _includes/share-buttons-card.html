@@ -12,6 +12,7 @@
   data-title-en="{{ share_title_en | escape }}"
   data-excerpt-zh="{{ share_excerpt_zh | escape }}"
   data-excerpt-en="{{ share_excerpt_en | escape }}"
+  data-cover="{% if item.cover or item.image %}{{ item.cover | default: item.image.path | default: item.image | relative_url }}{% endif %}"
   onclick="event.stopPropagation(); event.preventDefault();">
   <div class="share-dropdown" onclick="event.stopPropagation(); event.preventDefault();">
     <button type="button" class="share-trigger share-trigger-card share-trigger-circle" aria-label="Share" aria-expanded="false" aria-haspopup="true">
@@ -19,6 +20,7 @@
     </button>
     <div class="share-menu" role="menu" hidden>
       <div class="share-menu-header">Share Essay</div>
+      <button type="button" class="share-option" data-platform="card" role="menuitem">✦ 生成 X 分享图</button>
       <button type="button" class="share-option" data-platform="wechat" role="menuitem">微信 / WeChat QR</button>
       <button type="button" class="share-option" data-platform="snippet" role="menuitem">复制转发文案</button>
       <button type="button" class="share-option" data-platform="x" role="menuitem">X</button>

@@ -9,6 +9,8 @@
       <a class="page-link" href="https://github.com/Funghi88">GitHub</a>
       <a class="page-link" href="https://x.com/miccakitt">X</a>
       <a class="page-link" href="{% if page.url contains '/en/' %}{{ '/en/about/' | relative_url }}{% else %}{{ '/about/' | relative_url }}{% endif %}">About</a>
+      <button type="button" class="nav-icon-btn space-card-trigger" aria-label="Share Space Card" title="生成空间分享卡 / Share Space Card">✦</button>
+      <button type="button" class="nav-icon-btn sound-toggle-btn sound-on" aria-label="Toggle starlight sound" aria-pressed="true" title="星光音效开关"><span class="sound-label">♪</span></button>
       <button type="button" class="search-toggle" aria-label="Search" title="Search (⌘K)">⌕</button>
       {% if page.url contains '/en/' %}
       <a class="page-link lang-switch" href="{{ page.url | remove_first: '/en' | default: '/' | relative_url }}" data-lang="zh" aria-label="中文">中</a>

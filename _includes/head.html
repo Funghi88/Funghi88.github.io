@@ -19,6 +19,11 @@
   <meta name="twitter:image:alt" content="{{ tw_img_alt | strip_html | escape }}">
       {%- endif -%}
     {%- endif -%}
+  {%- elsif page.layout == 'home' -%}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ site.title | escape }} — Simplicity holds depth">
+  <meta name="twitter:description" content="Annabelle's dreamy independent blog: AI-native building, design aesthetics, and personal essays.">
+  <meta name="twitter:image" content="{{ '/assets/images/posts/2026-12-15-building-labelle/cover.jpg' | absolute_url }}">
   {%- endif -%}
   <link rel="stylesheet" href="{{ '/assets/main.css' | relative_url }}">
   {%- feed_meta -%}

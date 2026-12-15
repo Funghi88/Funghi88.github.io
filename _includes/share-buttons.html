@@ -11,13 +11,15 @@
   data-title-zh="{{ share_title_zh | escape }}"
   data-title-en="{{ share_title_en | escape }}"
   data-excerpt-zh="{{ share_excerpt_zh | escape }}"
-  data-excerpt-en="{{ share_excerpt_en | escape }}">
+  data-excerpt-en="{{ share_excerpt_en | escape }}"
+  data-cover="{% if page.cover or page.image %}{{ page.cover | default: page.image.path | default: page.image | relative_url }}{% endif %}">
   <span class="share-dropdown">
     <button type="button" class="share-trigger share-trigger-circle" aria-label="Share" aria-expanded="false" aria-haspopup="true">
       <svg class="share-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
     </button>
     <div class="share-menu" role="menu" hidden>
       <div class="share-menu-header">Share Essay</div>
+      <button type="button" class="share-option" data-platform="card" role="menuitem">✦ 生成 X 分享卡片图</button>
       <button type="button" class="share-option" data-platform="wechat" role="menuitem">微信 / WeChat QR</button>
       <button type="button" class="share-option" data-platform="snippet" role="menuitem">复制小红书/朋友圈文案</button>
       <button type="button" class="share-option" data-platform="x" role="menuitem">X (Twitter)</button>

@@ -245,6 +245,7 @@
 
   banner.addEventListener('mouseenter', function() {
     mouse.inside = true;
+    if (window.AnnabelleAudio) window.AnnabelleAudio.playStarBling(false);
   });
 
   banner.addEventListener('mousemove', function(e) {
@@ -260,10 +261,11 @@
       for (var p = 0; p < 3; p++) {
         spawnSeedSpark(mouse.x + (Math.random() - 0.5) * 26, mouse.y + (Math.random() - 0.5) * 20);
       }
-      // Lush slow meteor release
+      // Lush slow meteor release + twinkling celesta bling-bling chime
       if (meteors.length < 22) {
         spawnMeteor(mouse.x + (Math.random() - 0.5) * 32, mouse.y + (Math.random() - 0.5) * 22, 0.9 + Math.random() * 0.55);
       }
+      if (window.AnnabelleAudio) window.AnnabelleAudio.playStarBling(false);
     }
   });
 
@@ -275,6 +277,7 @@
     var rect = banner.getBoundingClientRect();
     var cx = e.clientX - rect.left;
     var cy = e.clientY - rect.top;
+    if (window.AnnabelleAudio) window.AnnabelleAudio.playStarBling(true);
     for (var i = 0; i < 8; i++) {
       (function(idx) {
         setTimeout(function() {
@@ -283,6 +286,7 @@
             Math.max(10, cy + (Math.random() - 0.5) * 70),
             1.0 + Math.random() * 0.55
           );
+          if (idx % 2 === 0 && window.AnnabelleAudio) window.AnnabelleAudio.playStarBling(true);
         }, idx * 75);
       })(i);
     }
