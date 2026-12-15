@@ -11,42 +11,45 @@ layout: default
 
 <section id="writing" class="writing-section">
 {% if posts.size > 0 %}
-  <!-- Luxury Editorial Directory & Multi-Dimensional Filter Bar -->
+  <!-- Sleek Single-Row Editorial Directory Pill Bar -->
   <div class="archive-controls" id="archive-controls" data-lang="{% if is_en %}en{% else %}zh{% endif %}">
-    <div class="archive-row">
-      <div class="filter-group" id="topic-filters" role="group" aria-label="Filter by topic">
-        <span class="filter-label">{% if is_en %}Topic{% else %}主题{% endif %}</span>
-        <button type="button" class="filter-pill active" data-topic="all">
-          {% if is_en %}All{% else %}全部{% endif %} <span class="filter-count" data-count-topic="all">{{ posts.size }}</span>
-        </button>
-        <button type="button" class="filter-pill" data-topic="ai-building">
-          {% if is_en %}AI &amp; Building{% else %}AI 与构建{% endif %} <span class="filter-count" data-count-topic="ai-building">0</span>
-        </button>
-        <button type="button" class="filter-pill" data-topic="design-craft">
-          {% if is_en %}Design &amp; Craft{% else %}设计与审美{% endif %} <span class="filter-count" data-count-topic="design-craft">0</span>
-        </button>
-        <button type="button" class="filter-pill" data-topic="life-transition">
-          {% if is_en %}Life &amp; Transition{% else %}转型与思考{% endif %} <span class="filter-count" data-count-topic="life-transition">0</span>
-        </button>
-      </div>
-
-      <div class="view-switcher" role="group" aria-label="Layout view">
-        <button type="button" class="view-btn active" data-view="cards">{% if is_en %}Gallery{% else %}画廊{% endif %}</button>
-        <button type="button" class="view-btn" data-view="index">{% if is_en %}Index{% else %}目录{% endif %}</button>
-      </div>
+    <div class="filter-group" id="topic-filters" role="group" aria-label="Filter by topic">
+      <button type="button" class="filter-pill active" data-topic="all">
+        <span class="pill-ico" aria-hidden="true">✦</span>
+        <span>{% if is_en %}All{% else %}全部{% endif %}</span>
+        <span class="filter-count" data-count-topic="all">{{ posts.size }}</span>
+      </button>
+      <button type="button" class="filter-pill" data-topic="ai-building">
+        <span class="pill-ico" aria-hidden="true">◈</span>
+        <span>{% if is_en %}AI &amp; Building{% else %}AI 与构建{% endif %}</span>
+        <span class="filter-count" data-count-topic="ai-building">0</span>
+      </button>
+      <button type="button" class="filter-pill" data-topic="design-craft">
+        <span class="pill-ico" aria-hidden="true">◇</span>
+        <span>{% if is_en %}Design{% else %}设计与审美{% endif %}</span>
+        <span class="filter-count" data-count-topic="design-craft">0</span>
+      </button>
+      <button type="button" class="filter-pill" data-topic="life-transition">
+        <span class="pill-ico" aria-hidden="true">◌</span>
+        <span>{% if is_en %}Essays{% else %}转型与思考{% endif %}</span>
+        <span class="filter-count" data-count-topic="life-transition">0</span>
+      </button>
     </div>
 
-    <div class="archive-row archive-row-secondary">
-      <div class="filter-group">
-        <span class="filter-label">{% if is_en %}Archive{% else %}时间{% endif %}</span>
-        <div class="filter-group" id="year-filters">
-          <button type="button" class="filter-pill active" data-year="all">{% if is_en %}All Years{% else %}全部年份{% endif %}</button>
-        </div>
-        <select id="month-filter" class="filter-select" aria-label="Filter by month">
-          <option value="all">{% if is_en %}All Months{% else %}全部月份{% endif %}</option>
-        </select>
+    <span class="archive-divider" aria-hidden="true"></span>
+
+    <div class="archive-meta-group">
+      <div class="filter-group" id="year-filters">
+        <button type="button" class="filter-pill filter-pill-subtle active" data-year="all">{% if is_en %}All{% else %}全部年份{% endif %}</button>
       </div>
-      <span class="archive-status" id="archive-status"></span>
+      <select id="month-filter" class="filter-select" aria-label="Filter by month">
+        <option value="all">{% if is_en %}Month{% else %}月份{% endif %}</option>
+      </select>
+      <span class="archive-status" id="archive-status" hidden></span>
+      <div class="view-switcher" role="group" aria-label="Layout view">
+        <button type="button" class="view-btn active" data-view="cards" title="Gallery View"><span class="view-ico" aria-hidden="true">⊞</span> {% if is_en %}Grid{% else %}画廊{% endif %}</button>
+        <button type="button" class="view-btn" data-view="index" title="Index View"><span class="view-ico" aria-hidden="true">☰</span> {% if is_en %}List{% else %}目录{% endif %}</button>
+      </div>
     </div>
   </div>
 
@@ -213,7 +216,7 @@ layout: default
     years.forEach(function(y) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'filter-pill';
+      btn.className = 'filter-pill filter-pill-subtle';
       btn.setAttribute('data-year', y);
       btn.textContent = y;
       yearWrap.appendChild(btn);

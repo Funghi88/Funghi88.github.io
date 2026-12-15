@@ -82,14 +82,14 @@ layout: default
       data-excerpt-zh="{{ share_excerpt_zh | escape }}"
       data-excerpt-en="{{ share_excerpt_en | escape }}">
       <span class="share-bar-label">Share</span>
-      <button type="button" class="share-pill-btn share-option" data-platform="wechat">微信扫码</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="snippet">复制转发文案</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="x">X</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="threads">Threads</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="linkedin">LinkedIn</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="telegram">Telegram</button>
-      <button type="button" class="share-pill-btn share-option" data-platform="copy">Copy Link</button>
-      <button type="button" class="share-pill-btn share-option share-native-btn" data-platform="native" hidden>More…</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="wechat"><span class="pill-ico">◎</span> 微信扫码</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="snippet"><span class="pill-ico">✦</span> 复制转发文案</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="x"><span class="pill-ico">𝕏</span></button>
+      <button type="button" class="share-pill-btn share-option" data-platform="threads"><span class="pill-ico">@</span> Threads</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="linkedin"><span class="pill-ico">in</span> LinkedIn</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="telegram"><span class="pill-ico">✈</span> Telegram</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="copy"><span class="pill-ico">⌘</span> Copy Link</button>
+      <button type="button" class="share-pill-btn share-option share-native-btn" data-platform="native" hidden><span class="pill-ico">↗</span> More…</button>
     </div>
   </div>
 
@@ -103,3 +103,24 @@ layout: default
   {% include giscus.html %}
 </div>
 {% include post-lang-switch.html %}
+<script>
+// Unify inline editorial image aspect ratios cleanly (portrait art -> 4:5 lookbook frame; landscape -> 16:10 frame)
+(function() {
+  var imgs = document.querySelectorAll('.post-content p > img');
+  function classify(img) {
+    var p = img.parentElement;
+    if (!p || !img.naturalWidth || !img.naturalHeight) return;
+    if (img.naturalHeight > img.naturalWidth * 1.05) {
+      p.classList.add('editorial-img-portrait');
+      p.classList.remove('editorial-img-landscape');
+    } else {
+      p.classList.add('editorial-img-landscape');
+      p.classList.remove('editorial-img-portrait');
+    }
+  }
+  imgs.forEach(function(img) {
+    if (img.complete) classify(img);
+    else img.addEventListener('load', function() { classify(img); });
+  });
+})();
+</script>
