@@ -1,5 +1,7 @@
 <script>
-// Crystalline Fairy Starlight & Harp Chime Engine (Pure Web Audio API, zero external dependencies)
+// Romantic Music-Box & Fairy Harp Soundscape
+// Inspired by the lush E-flat major ballad harmony of "Perfect Moment" (EbMaj9 -> Bb/D -> Cm9 -> AbMaj9 -> Fm9 -> Bb13 -> EbMaj9)
+// Pure Web Audio API synthesis — crystalline celesta melody on starry sky + warm harp chords on clouds & fireworks.
 (function() {
   'use strict';
   var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -7,56 +9,115 @@
   var enabled = localStorage.getItem('annabelle_sound') !== 'off';
   var lastBling = 0;
   var lastCloud = 0;
+  var lastCardChime = 0;
+  var melodyStep = 0;
+  var chordStep = 0;
 
-  // Dreamy pentatonic fairy celesta scale (C6, D6, E6, G6, A6, C7, D7, E7)
-  var starNotes = [1046.50, 1174.66, 1318.51, 1567.98, 1760.00, 2093.00, 2349.32, 2637.02];
-  var harpChord = [523.25, 659.25, 783.99, 987.77, 1318.51]; // Cmaj9 dreamy cloud harp
+  // Lush romantic ballad chord progression in E-flat Major (frequencies in Hz)
+  var romanticChords = [
+    // EbMaj9: Eb4, G4, Bb4, D5, F5
+    [311.13, 392.00, 466.16, 587.33, 698.46],
+    // Bbadd9/D: D4, F4, Bb4, C5, F5
+    [293.66, 349.23, 466.16, 523.25, 698.46],
+    // Cm9: C4, Eb4, G4, Bb4, D5
+    [261.63, 311.13, 392.00, 466.16, 587.33],
+    // AbMaj9: Ab3, C4, Eb4, G4, Bb4
+    [207.65, 261.63, 311.13, 392.00, 466.16],
+    // Fm9: F4, Ab4, C5, Eb5, G5
+    [349.23, 415.30, 523.25, 622.25, 783.99],
+    // Bb13sus4: Bb3, Eb4, F4, Ab4, C5, G5
+    [233.08, 311.13, 349.23, 415.30, 523.25]
+  ];
+
+  // Delicate music-box celesta melody contour in Eb Major (rising lyrical intervals)
+  var starMelody = [
+    622.25, // Eb5
+    698.46, // F5
+    783.99, // G5
+    932.33, // Bb5
+    1046.50, // C6
+    932.33, // Bb5
+    783.99, // G5
+    830.61, // Ab5
+    932.33, // Bb5
+    1244.51, // Eb6
+    1174.66, // D6
+    1046.50, // C6
+    932.33, // Bb5
+    783.99, // G5
+    698.46, // F5
+    622.25  // Eb5
+  ];
 
   function ensureContext() {
     if (!AudioCtx) return null;
-    if (!ctx) {
-      ctx = new AudioCtx();
-    }
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(function() {});
-    }
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume().catch(function() {});
     return ctx;
   }
 
-  function playBellNote(freq, volume, duration, delay) {
+  // Warm music-box celesta tone with delicate bell shimmer
+  function playCelestaNote(freq, volume, duration, delay) {
     var c = ensureContext();
     if (!c || c.state !== 'running') return;
     var t0 = c.currentTime + (delay || 0);
 
-    // Pure crystalline celesta fundamental + delicate 2nd/3rd shimmer overtones
-    var osc1 = c.createOscillator();
-    var osc2 = c.createOscillator();
-    var gain = c.createGain();
-    var overtoneGain = c.createGain();
+    var fundamental = c.createOscillator();
+    var shimmer = c.createOscillator();
+    var bodyGain = c.createGain();
+    var shimmerGain = c.createGain();
 
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(freq, t0);
+    fundamental.type = 'sine';
+    fundamental.frequency.setValueAtTime(freq, t0);
 
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(freq * 2.0, t0);
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(freq * 2.0, t0);
 
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    bodyGain.gain.setValueAtTime(0.0001, t0);
+    bodyGain.gain.exponentialRampToValueAtTime(volume, t0 + 0.018);
+    bodyGain.gain.exponentialRampToValueAtTime(volume * 0.32, t0 + duration * 0.45);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
-    overtoneGain.gain.setValueAtTime(0.0001, t0);
-    overtoneGain.gain.exponentialRampToValueAtTime(volume * 0.24, t0 + 0.008);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration * 0.55);
+    shimmerGain.gain.setValueAtTime(0.0001, t0);
+    shimmerGain.gain.exponentialRampToValueAtTime(volume * 0.22, t0 + 0.010);
+    shimmerGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration * 0.48);
 
-    osc1.connect(gain);
-    osc2.connect(overtoneGain);
-    overtoneGain.connect(gain);
-    gain.connect(c.destination);
+    fundamental.connect(bodyGain);
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(bodyGain);
+    bodyGain.connect(c.destination);
 
-    osc1.start(t0);
-    osc2.start(t0);
-    osc1.stop(t0 + duration + 0.05);
-    osc2.stop(t0 + duration + 0.05);
+    fundamental.start(t0);
+    shimmer.start(t0);
+    fundamental.stop(t0 + duration + 0.06);
+    shimmer.stop(t0 + duration + 0.06);
+  }
+
+  // Soft velvet dream-pad bloom underneath romantic chords
+  function playVelvetPad(freqs, volume, duration) {
+    var c = ensureContext();
+    if (!c || c.state !== 'running') return;
+    var t0 = c.currentTime;
+    var filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1150, t0);
+
+    var master = c.createGain();
+    master.gain.setValueAtTime(0.0001, t0);
+    master.gain.exponentialRampToValueAtTime(volume, t0 + 0.22);
+    master.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+    filter.connect(master);
+    master.connect(c.destination);
+
+    for (var i = 0; i < Math.min(3, freqs.length); i++) {
+      var osc = c.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freqs[i], t0);
+      osc.connect(filter);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.08);
+    }
   }
 
   function updateToggleButtons() {
@@ -65,11 +126,10 @@
       btn.classList.toggle('sound-on', enabled);
       var lbl = btn.querySelector('.sound-label');
       if (lbl) lbl.textContent = enabled ? '♪' : '♪̸';
-      btn.title = enabled ? '星光音效已开启（点击静音）' : '点击开启星光音效';
+      btn.title = enabled ? '星光音乐盒音效已开启（点击静音）' : '点击开启星光音乐盒音效';
     });
   }
 
-  // Unlock audio automatically on first user gesture anywhere on page
   function unlockOnGesture() {
     if (enabled) ensureContext();
   }
@@ -84,46 +144,67 @@
       updateToggleButtons();
       if (enabled) {
         ensureContext();
-        // Play a welcoming 3-note fairy sparkle chord
-        playBellNote(1318.51, 0.20, 0.75, 0.0);
-        playBellNote(1567.98, 0.18, 0.85, 0.07);
-        playBellNote(2093.00, 0.22, 1.10, 0.15);
+        // Welcoming EbMaj9 romantic arpeggio ("Perfect Moment" warmth)
+        var welcome = romanticChords[0];
+        playVelvetPad(welcome, 0.08, 1.8);
+        for (var i = 0; i < welcome.length; i++) {
+          playCelestaNote(welcome[i] * 2, 0.16, 1.35, i * 0.075);
+        }
       }
     },
+    // Pink starry sky sweep -> plays lyrical Eb-major music-box notes in melodic sequence
     playStarBling: function(intense) {
       if (!enabled) return;
       var now = Date.now();
-      var minGap = intense ? 55 : 135;
+      var minGap = intense ? 75 : 155;
       if (now - lastBling < minGap) return;
       lastBling = now;
 
-      var note = starNotes[Math.floor(Math.random() * starNotes.length)];
-      var vol = intense ? 0.24 : 0.17;
-      playBellNote(note, vol, 0.85, 0);
-      if (intense || Math.random() > 0.45) {
-        var harmonic = starNotes[Math.min(starNotes.length - 1, Math.floor(Math.random() * 3) + 4)];
-        playBellNote(harmonic, vol * 0.72, 1.05, 0.065);
+      var note = starMelody[melodyStep % starMelody.length];
+      melodyStep++;
+      var vol = intense ? 0.22 : 0.17;
+      playCelestaNote(note, vol, 1.15, 0);
+      if (intense) {
+        // Shimmer octave sparkle on meteor shower click
+        playCelestaNote(note * 2, vol * 0.45, 1.25, 0.06);
       }
     },
+    // Blue daytime sky firework bloom -> steps smoothly through the romantic ballad chord progression!
     playFireworkHarp: function() {
       if (!enabled) return;
       var now = Date.now();
-      if (now - lastCloud < 180) return;
+      if (now - lastCloud < 200) return;
       lastCloud = now;
 
-      // Soft rising fairy arpeggio as firework blooms between cotton clouds
-      for (var i = 0; i < 3; i++) {
-        var idx = Math.floor(Math.random() * harpChord.length);
-        playBellNote(harpChord[idx] * (i === 2 ? 2 : 1), 0.16, 1.05, i * 0.055);
+      var chord = romanticChords[chordStep % romanticChords.length];
+      chordStep++;
+      playVelvetPad(chord, 0.075, 2.0);
+      for (var i = 0; i < chord.length; i++) {
+        playCelestaNote(chord[i] * 2, 0.15, 1.35, i * 0.065);
       }
     },
+    // Gentle marshmallow cloud float -> soft two-note romantic interval from current chord
     playCloudWhoosh: function() {
       if (!enabled) return;
       var now = Date.now();
-      if (now - lastCloud < 260) return;
+      if (now - lastCloud < 320) return;
       lastCloud = now;
-      var note = harpChord[Math.floor(Math.random() * harpChord.length)];
-      playBellNote(note, 0.12, 0.75, 0);
+
+      var chord = romanticChords[chordStep % romanticChords.length];
+      var n1 = chord[1 + (melodyStep % 2)] * 2;
+      var n2 = chord[chord.length - 1] * 2;
+      melodyStep++;
+      playCelestaNote(n1, 0.12, 1.0, 0);
+      playCelestaNote(n2, 0.10, 1.15, 0.08);
+    },
+    // Whisper chime when the little cloud cursor rests on an article card
+    playCardHover: function() {
+      if (!enabled) return;
+      var now = Date.now();
+      if (now - lastCardChime < 360) return;
+      lastCardChime = now;
+      var chord = romanticChords[chordStep % romanticChords.length];
+      playCelestaNote(chord[chord.length - 1] * 2, 0.09, 0.72, 0);
     }
   };
 
@@ -133,6 +214,13 @@
       btn.addEventListener('click', function(e) {
         e.preventDefault();
         window.AnnabelleAudio.toggle();
+      });
+    });
+
+    // Subtle tactile cloud-hover chime on article cards & directory items
+    document.querySelectorAll('.post-card, .archive-index-row').forEach(function(el) {
+      el.addEventListener('mouseenter', function() {
+        if (window.AnnabelleAudio) window.AnnabelleAudio.playCardHover();
       });
     });
   });
