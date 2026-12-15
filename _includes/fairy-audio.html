@@ -1,69 +1,71 @@
 <script>
-// "Perfect Moment" Music-Box & Fairy Harp Soundscape (Db Major — Original Recorded Key)
-// True harmonic progression of Martine McCutcheon's "Perfect Moment":
-//   Chorus: DbMaj9 -> Fm9 -> DbMaj9 -> Fm9
-//   Bridge: Ebm9 -> GbMaj9 -> Ebm9 -> Gbm9 (the signature bittersweet minor-fourth cadence)
-// Pure Web Audio API synthesis — crystalline music-box celesta on pink starry sky + warm harp chords on daytime clouds & fireworks.
+// "Perfect Moment" Climax Chorus Hook Music-Box Soundscape (D Major — Official Sheet Key)
+// Focused EXCLUSIVELY on the soaring chorus hook:
+//   "This is my moment, this is my perfect moment with you."
+// Harmony strictly uses the luminous I -> iii climax oscillation (DMaj9 <-> F#m9) — zero bridge/verse sections.
+// Pure Web Audio API synthesis: warm music-box celesta + velvet string pad + sparkling fairy harp.
 (function() {
   'use strict';
   var AudioCtx = window.AudioContext || window.webkitAudioContext;
   var ctx = null;
   var enabled = localStorage.getItem('annabelle_sound') !== 'off';
+  var hasPlayedHookOnce = false;
   var lastBling = 0;
   var lastCloud = 0;
   var lastCardChime = 0;
   var melodyStep = 0;
   var chordStep = 0;
 
-  // Authentic "Perfect Moment" chord progression in Db Major (Hz)
-  // I (DbMaj9) -> iii (Fm9) -> I (DbMaj9) -> iii (Fm9) -> ii (Ebm9) -> IV (GbMaj9) -> ii (Ebm9) -> iv (Gbm9)
-  var perfectMomentChords = [
-    // DbMaj9: Db4, F4, Ab4, C5, Eb5
-    [277.18, 349.23, 415.30, 523.25, 622.25],
-    // Fm9: F4, Ab4, C5, Eb5, G5
-    [349.23, 415.30, 523.25, 622.25, 783.99],
-    // DbMaj9 (second half): Db4, F4, Ab4, C5, F5
-    [277.18, 349.23, 415.30, 523.25, 698.46],
-    // Fm9 (resolve): F4, Ab4, C5, Eb5, Ab5
-    [349.23, 415.30, 523.25, 622.25, 830.61],
-    // Ebm9 ("I wish I could freeze..."): Eb4, Gb4, Bb4, Db5, F5
-    [311.13, 369.99, 466.16, 554.37, 698.46],
-    // GbMaj9 ("...this space in time..."): Gb4, Bb4, Db5, F5, Ab5
-    [369.99, 466.16, 554.37, 698.46, 830.61],
-    // Ebm9 ("...the way I feel..."): Eb4, Gb4, Bb4, Db5, F5
-    [311.13, 369.99, 466.16, 554.37, 698.46],
-    // Gbm9 ("...for you inside" — iconic IV -> iv bittersweet sigh): Gb4, A4(Bbb4), Db5, E5(Fb5), Ab5
-    [369.99, 440.00, 554.37, 659.25, 830.61]
+  // Strictly the radiant "This is my moment, this is my perfect moment with you" harmony (D Major: I <-> iii)
+  var climaxChords = [
+    // DMaj9 ("This is my mo-"): D4, F#4, A4, C#5, E5
+    [293.66, 369.99, 440.00, 554.37, 659.25],
+    // F#m9 ("-ment..."): F#4, A4, C#5, E5, G#5
+    [369.99, 440.00, 554.37, 659.25, 830.61],
+    // DMaj9 soaring voicing ("This is my per-fect..."): D4, F#4, A4, D5, F#5
+    [293.66, 369.99, 440.00, 587.33, 739.99],
+    // F#m11 -> DMaj9 glow ("...mo-ment with you"): F#4, A4, B4, C#5, F#5
+    [369.99, 440.00, 493.88, 554.37, 739.99]
   ];
 
-  // Lyrical music-box celesta melody contour in Db Major tracing the "Perfect Moment" chorus:
-  // "This is my mo-ment / this is my per-fect mo-ment with you"
-  // + "I wish I could freeze this space in time / this is my perfect moment with you"
-  var perfectMomentMelody = [
-    // "This is my mo-ment" (F5 -> F5 -> Eb5 -> Db5 -> Ab5)
-    698.46, 698.46, 622.25, 554.37, 830.61,
-    // "this is my per-fect mo-ment with you" (F5 -> F5 -> Eb5 -> Db5 -> Eb5 -> F5 -> Eb5 -> C5 -> Db5)
-    698.46, 698.46, 622.25, 554.37, 622.25, 698.46, 622.25, 523.25, 554.37,
-    // "I wish I could freeze this space in time" (Gb5 -> F5 -> Eb5 -> Gb5 -> Ab5 -> Bb5 -> Ab5)
-    739.99, 698.46, 622.25, 739.99, 830.61, 932.33, 830.61,
-    // "...the way I feel for you inside" (Gb5 -> F5 -> Eb5 -> E5(Fb5) -> Eb5 -> Db5)
-    739.99, 698.46, 622.25, 659.25, 622.25, 554.37
+  // Exclusively the 14-note climax chorus melody contour in D Major:
+  // "This(F#5) is(G5) my(A5) mo-(A5) ment(F#5)"
+  // "This(F#5) is(G5) my(A5) per-(B5) fect(A5) mo-(G5) ment(F#5) with(E5) you(D5)"
+  var climaxHookMelody = [
+    739.99, // F#5 - This
+    783.99, // G5  - is
+    880.00, // A5  - my
+    880.00, // A5  - mo-
+    739.99, // F#5 - -ment
+    739.99, // F#5 - This
+    783.99, // G5  - is
+    880.00, // A5  - my
+    987.77, // B5  - per- (climax peak)
+    880.00, // A5  - -fect
+    783.99, // G5  - mo-
+    739.99, // F#5 - -ment
+    659.25, // E5  - with
+    587.33  // D5  - you (warm resolution)
   ];
 
-  // Welcome phrase played when enabling the music box ("This is my moment, this is my perfect moment with you")
-  var welcomePhrase = [
-    { f: 698.46, t: 0.00, d: 0.65 }, // This (F5)
-    { f: 698.46, t: 0.19, d: 0.65 }, // is (F5)
-    { f: 622.25, t: 0.38, d: 0.70 }, // my (Eb5)
-    { f: 554.37, t: 0.58, d: 0.85 }, // mo- (Db5)
-    { f: 830.61, t: 0.86, d: 1.35 }, // -ment (Ab5)
-    { f: 698.46, t: 1.32, d: 0.60 }, // this (F5)
-    { f: 622.25, t: 1.50, d: 0.60 }, // is my (Eb5)
-    { f: 554.37, t: 1.68, d: 0.75 }, // per- (Db5)
-    { f: 622.25, t: 1.90, d: 0.75 }, // -fect (Eb5)
-    { f: 698.46, t: 2.14, d: 0.90 }, // mo-ment (F5)
-    { f: 622.25, t: 2.46, d: 0.85 }, // with (Eb5)
-    { f: 554.37, t: 2.74, d: 1.65 }  // you (Db5)
+  // Expressive timed climax chorus phrase ("This is my moment, this is my perfect moment with you")
+  var climaxHookPhrase = [
+    // Phrase 1: "This is my mo-ment"
+    { f: 739.99, t: 0.00, d: 0.55, v: 0.17 }, // This (F#5)
+    { f: 783.99, t: 0.24, d: 0.55, v: 0.18 }, // is (G5)
+    { f: 880.00, t: 0.48, d: 0.65, v: 0.20 }, // my (A5)
+    { f: 880.00, t: 0.78, d: 1.15, v: 0.23 }, // mo- (A5, soaring)
+    { f: 739.99, t: 1.34, d: 1.25, v: 0.19 }, // -ment (F#5)
+    // Phrase 2: "This is my per-fect mo-ment with you"
+    { f: 739.99, t: 2.10, d: 0.50, v: 0.17 }, // This (F#5)
+    { f: 783.99, t: 2.32, d: 0.50, v: 0.18 }, // is (G5)
+    { f: 880.00, t: 2.54, d: 0.55, v: 0.20 }, // my (A5)
+    { f: 987.77, t: 2.80, d: 0.95, v: 0.24 }, // per- (B5, emotional peak)
+    { f: 880.00, t: 3.18, d: 0.75, v: 0.21 }, // -fect (A5)
+    { f: 783.99, t: 3.52, d: 0.75, v: 0.19 }, // mo- (G5)
+    { f: 739.99, t: 3.86, d: 0.85, v: 0.19 }, // -ment (F#5)
+    { f: 659.25, t: 4.24, d: 0.85, v: 0.17 }, // with (E5)
+    { f: 587.33, t: 4.62, d: 2.10, v: 0.22 }  // you (D5, shimmering hold)
   ];
 
   function ensureContext() {
@@ -73,7 +75,7 @@
     return ctx;
   }
 
-  // Warm music-box celesta tone with delicate bell shimmer
+  // Crystalline music-box celesta tone with warm bell overtone
   function playCelestaNote(freq, volume, duration, delay) {
     var c = ensureContext();
     if (!c || c.state !== 'running') return;
@@ -92,11 +94,11 @@
 
     bodyGain.gain.setValueAtTime(0.0001, t0);
     bodyGain.gain.exponentialRampToValueAtTime(volume, t0 + 0.016);
-    bodyGain.gain.exponentialRampToValueAtTime(volume * 0.34, t0 + duration * 0.45);
+    bodyGain.gain.exponentialRampToValueAtTime(volume * 0.36, t0 + duration * 0.45);
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
     shimmerGain.gain.setValueAtTime(0.0001, t0);
-    shimmerGain.gain.exponentialRampToValueAtTime(volume * 0.20, t0 + 0.010);
+    shimmerGain.gain.exponentialRampToValueAtTime(volume * 0.22, t0 + 0.010);
     shimmerGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration * 0.48);
 
     fundamental.connect(bodyGain);
@@ -110,18 +112,18 @@
     shimmer.stop(t0 + duration + 0.06);
   }
 
-  // Soft velvet dream-pad bloom underneath romantic chords
+  // Soft velvet string-pad swell beneath the climax chorus
   function playVelvetPad(freqs, volume, duration, delay) {
     var c = ensureContext();
     if (!c || c.state !== 'running') return;
     var t0 = c.currentTime + (delay || 0);
     var filter = c.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1120, t0);
+    filter.frequency.setValueAtTime(1180, t0);
 
     var master = c.createGain();
     master.gain.setValueAtTime(0.0001, t0);
-    master.gain.exponentialRampToValueAtTime(volume, t0 + 0.24);
+    master.gain.exponentialRampToValueAtTime(volume, t0 + 0.28);
     master.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
     filter.connect(master);
@@ -137,6 +139,39 @@
     }
   }
 
+  // Play the full soaring climax chorus hook ("This is my moment, this is my perfect moment with you")
+  function playClimaxHook() {
+    var c = ensureContext();
+    if (!c) return;
+    var trigger = function() {
+      hasPlayedHookOnce = true;
+      // Lush DMaj9 -> F#m9 -> DMaj9 -> F#m9 -> DMaj9 accompaniment
+      playVelvetPad(climaxChords[0], 0.075, 1.45, 0.00);
+      playVelvetPad(climaxChords[1], 0.070, 1.35, 1.25);
+      playVelvetPad(climaxChords[2], 0.085, 1.75, 2.10);
+      playVelvetPad(climaxChords[3], 0.075, 1.30, 3.50);
+      playVelvetPad(climaxChords[0], 0.085, 2.35, 4.55);
+
+      // Gentle harp roll on opening and final resolve
+      for (var h = 0; h < 4; h++) {
+        playCelestaNote(climaxChords[0][h], 0.09, 1.2, h * 0.055);
+        playCelestaNote(climaxChords[0][h] * 2, 0.08, 1.8, 4.64 + h * 0.075);
+      }
+
+      // Crystalline music-box chorus vocal melody
+      for (var i = 0; i < climaxHookPhrase.length; i++) {
+        var n = climaxHookPhrase[i];
+        playCelestaNote(n.f, n.v, n.d, n.t);
+      }
+    };
+
+    if (c.state === 'suspended') {
+      c.resume().then(trigger).catch(function() {});
+    } else {
+      trigger();
+    }
+  }
+
   function updateToggleButtons() {
     document.querySelectorAll('.sound-toggle-btn').forEach(function(btn) {
       btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
@@ -144,8 +179,8 @@
       var lbl = btn.querySelector('.sound-label');
       if (lbl) lbl.textContent = enabled ? '♪' : '♪̸';
       btn.title = enabled
-        ? 'Perfect Moment 音乐盒已开启（点击静音）'
-        : '点击开启 Perfect Moment 音乐盒';
+        ? 'Perfect Moment 高潮八音盒已开启（点击聆听/静音）'
+        : '点击播放 Perfect Moment 高潮旋律';
     });
   }
 
@@ -157,23 +192,22 @@
 
   window.AnnabelleAudio = {
     isEnabled: function() { return enabled; },
+    playHook: playClimaxHook,
     toggle: function() {
+      // First click on ♪ when enabled hasn't sung yet -> play the climax hook immediately instead of muting!
+      if (enabled && !hasPlayedHookOnce) {
+        updateToggleButtons();
+        playClimaxHook();
+        return;
+      }
       enabled = !enabled;
       localStorage.setItem('annabelle_sound', enabled ? 'on' : 'off');
       updateToggleButtons();
       if (enabled) {
-        ensureContext();
-        // Play the opening music-box phrase of "Perfect Moment" over DbMaj9 -> Fm9 -> DbMaj9
-        playVelvetPad(perfectMomentChords[0], 0.075, 1.55, 0);
-        playVelvetPad(perfectMomentChords[1], 0.070, 1.55, 1.28);
-        playVelvetPad(perfectMomentChords[0], 0.075, 1.85, 2.55);
-        for (var i = 0; i < welcomePhrase.length; i++) {
-          var n = welcomePhrase[i];
-          playCelestaNote(n.f, 0.18, n.d, n.t);
-        }
+        playClimaxHook();
       }
     },
-    // Pink starry sky sweep -> plays "Perfect Moment" celesta melody note by note
+    // Pink starry sky sweep -> plays ONLY the 14-note "This is my moment, this is my perfect moment with you" melody
     playStarBling: function(intense) {
       if (!enabled) return;
       var now = Date.now();
@@ -181,37 +215,36 @@
       if (now - lastBling < minGap) return;
       lastBling = now;
 
-      var note = perfectMomentMelody[melodyStep % perfectMomentMelody.length];
+      var note = climaxHookMelody[melodyStep % climaxHookMelody.length];
       melodyStep++;
       var vol = intense ? 0.22 : 0.17;
       playCelestaNote(note, vol, 1.2, 0);
       if (intense) {
-        // Octave sparkle on meteor shower click
         playCelestaNote(note * 2, vol * 0.42, 1.3, 0.06);
       }
     },
-    // Blue daytime sky firework bloom -> steps smoothly through DbMaj9 -> Fm9 -> Ebm9 -> GbMaj9 -> Gbm9
+    // Blue daytime sky firework bloom -> strictly luminous DMaj9 <-> F#m9 climax harp chords
     playFireworkHarp: function() {
       if (!enabled) return;
       var now = Date.now();
       if (now - lastCloud < 210) return;
       lastCloud = now;
 
-      var chord = perfectMomentChords[chordStep % perfectMomentChords.length];
+      var chord = climaxChords[chordStep % climaxChords.length];
       chordStep++;
-      playVelvetPad(chord, 0.075, 2.05, 0);
+      playVelvetPad(chord, 0.075, 2.0, 0);
       for (var i = 0; i < chord.length; i++) {
         playCelestaNote(chord[i] * 2, 0.15, 1.4, i * 0.068);
       }
     },
-    // Gentle marshmallow cloud float -> soft romantic third/fifth interval from current Perfect Moment chord
+    // Gentle marshmallow cloud float -> soft two-note interval from DMaj9 / F#m9
     playCloudWhoosh: function() {
       if (!enabled) return;
       var now = Date.now();
       if (now - lastCloud < 320) return;
       lastCloud = now;
 
-      var chord = perfectMomentChords[chordStep % perfectMomentChords.length];
+      var chord = climaxChords[chordStep % climaxChords.length];
       var n1 = chord[1 + (melodyStep % 2)] * 2;
       var n2 = chord[chord.length - 1] * 2;
       melodyStep++;
@@ -224,7 +257,7 @@
       var now = Date.now();
       if (now - lastCardChime < 360) return;
       lastCardChime = now;
-      var chord = perfectMomentChords[chordStep % perfectMomentChords.length];
+      var chord = climaxChords[chordStep % climaxChords.length];
       playCelestaNote(chord[chord.length - 1] * 2, 0.095, 0.75, 0);
     }
   };
@@ -238,7 +271,6 @@
       });
     });
 
-    // Subtle tactile cloud-hover chime on article cards & directory items
     document.querySelectorAll('.post-card, .archive-index-row').forEach(function(el) {
       el.addEventListener('mouseenter', function() {
         if (window.AnnabelleAudio) window.AnnabelleAudio.playCardHover();
