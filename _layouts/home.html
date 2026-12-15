@@ -2,47 +2,314 @@
 layout: default
 ---
 
-<p class="tagline">{{ page.brief | default: "AI-Native Product Architect. Frontier Web3 Research · Tooling · Design Systems." }}</p>
+{% assign is_en = false %}
+{% if page.url contains '/en/' %}{% assign is_en = true %}{% endif %}
 
-{% if site.paginate %}
-  {% assign posts = paginator.posts %}
-{% else %}
-  {% assign posts = site.posts %}
-{% endif %}
+<p class="tagline">{{ page.brief | default: "AI-Native Product Architect · Design Systems · Independent Essays" }}</p>
+
+{% assign posts = site.posts %}
 
 <section id="writing" class="writing-section">
 {% if posts.size > 0 %}
-<div class="post-cards">
-  {% assign date_format = site.minima.date_format | default: "%b %-d, %Y" %}
-  {% for post in posts %}
-  {% if page.url contains '/en/' and post.title_en %}
-  {% assign post_link = '/en' | append: post.url | relative_url %}
-  {% else %}
-  {% assign post_link = post.url | relative_url %}
-  {% endif %}
-  <article class="post-card">
-    <a href="{{ post_link }}" class="post-card-link">
-      {% if post.cover or post.image %}
-      {% assign card_img = post.cover | default: post.image.path | default: post.image %}
-      <div class="post-card-image">
-        <img src="{{ card_img | relative_url }}" alt="">
+  <!-- Luxury Editorial Directory & Multi-Dimensional Filter Bar -->
+  <div class="archive-controls" id="archive-controls" data-lang="{% if is_en %}en{% else %}zh{% endif %}">
+    <div class="archive-row">
+      <div class="filter-group" id="topic-filters" role="group" aria-label="Filter by topic">
+        <span class="filter-label">{% if is_en %}Topic{% else %}主题{% endif %}</span>
+        <button type="button" class="filter-pill active" data-topic="all">
+          {% if is_en %}All{% else %}全部{% endif %} <span class="filter-count" data-count-topic="all">{{ posts.size }}</span>
+        </button>
+        <button type="button" class="filter-pill" data-topic="ai-building">
+          {% if is_en %}AI &amp; Building{% else %}AI 与构建{% endif %} <span class="filter-count" data-count-topic="ai-building">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-topic="design-craft">
+          {% if is_en %}Design &amp; Craft{% else %}设计与审美{% endif %} <span class="filter-count" data-count-topic="design-craft">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-topic="life-transition">
+          {% if is_en %}Life &amp; Transition{% else %}转型与思考{% endif %} <span class="filter-count" data-count-topic="life-transition">0</span>
+        </button>
       </div>
-      {% else %}
-      <div class="post-card-image post-card-image-placeholder"></div>
-      {% endif %}
-      <div class="post-card-body">
-        <div class="post-card-title-row">
-          <h3 class="post-card-title">{% if page.url contains '/en/' and post.title_en %}{{ post.title_en | escape }}{% else %}{{ post.title | escape }}{% endif %}</h3>
-          <span class="post-card-date">{{ post.date | date: "%m/%d/%y" }}</span>
+
+      <div class="view-switcher" role="group" aria-label="Layout view">
+        <button type="button" class="view-btn active" data-view="cards">{% if is_en %}Gallery{% else %}画廊{% endif %}</button>
+        <button type="button" class="view-btn" data-view="index">{% if is_en %}Index{% else %}目录{% endif %}</button>
+      </div>
+    </div>
+
+    <div class="archive-row archive-row-secondary">
+      <div class="filter-group">
+        <span class="filter-label">{% if is_en %}Archive{% else %}时间{% endif %}</span>
+        <div class="filter-group" id="year-filters">
+          <button type="button" class="filter-pill active" data-year="all">{% if is_en %}All Years{% else %}全部年份{% endif %}</button>
         </div>
-        {% if site.minima.show_excerpts %}
-        <p class="post-card-excerpt">{% if page.url contains '/en/' and post.excerpt_en %}{{ post.excerpt_en | strip_html | truncate: 140 }}{% elsif post.excerpt %}{{ post.excerpt | strip_html | truncate: 140 }}{% endif %}</p>
-        {% endif %}
+        <select id="month-filter" class="filter-select" aria-label="Filter by month">
+          <option value="all">{% if is_en %}All Months{% else %}全部月份{% endif %}</option>
+        </select>
       </div>
-    </a>
-    <div class="post-card-share">{% include share-buttons-card.html post=post %}</div>
-  </article>
-  {% endfor %}
-</div>
+      <span class="archive-status" id="archive-status"></span>
+    </div>
+  </div>
+
+  <!-- View 1: Spacious Editorial Gallery Cards -->
+  <div class="post-cards" id="post-cards-view">
+    {% for post in posts %}
+      {% if is_en and post.title_en %}
+        {% assign post_link = '/en' | append: post.url | relative_url %}
+        {% assign post_display_title = post.title_en %}
+        {% assign post_display_excerpt = post.excerpt_en | default: post.excerpt %}
+      {% else %}
+        {% assign post_link = post.url | relative_url %}
+        {% assign post_display_title = post.title %}
+        {% assign post_display_excerpt = post.excerpt %}
+      {% endif %}
+
+      {% comment %} Resolve clean topic slug (explicit frontmatter preferred, graceful fallback for existing posts) {% endcomment %}
+      {% assign topic_slug = post.topic %}
+      {% unless topic_slug %}
+        {% assign slug_check = post.url | downcase %}
+        {% if slug_check contains 'design-role' %}
+          {% assign topic_slug = 'design-craft' %}
+        {% elsif slug_check contains 'virallab' or slug_check contains 'ai-native' or slug_check contains 'openclaw' or slug_check contains 'dreamworks' or slug_check contains 'five-tools' or slug_check contains 'labelle' %}
+          {% assign topic_slug = 'ai-building' %}
+        {% else %}
+          {% assign topic_slug = 'life-transition' %}
+        {% endif %}
+      {% endunless %}
+
+      {% if topic_slug == 'ai-building' %}
+        {% assign topic_label_zh = 'AI 与构建' %}{% assign topic_label_en = 'AI & Building' %}
+      {% elsif topic_slug == 'design-craft' %}
+        {% assign topic_label_zh = '设计与审美' %}{% assign topic_label_en = 'Design & Craft' %}
+      {% else %}
+        {% assign topic_label_zh = '转型与思考' %}{% assign topic_label_en = 'Life & Transition' %}
+      {% endif %}
+
+      {% assign post_year = post.date | date: "%Y" %}
+      {% assign post_month = post.date | date: "%m" %}
+      {% assign post_words = post.content | number_of_words %}
+      {% assign read_min = post_words | divided_by: 200 | at_least: 1 %}
+
+      <article class="post-card"
+        data-topic="{{ topic_slug }}"
+        data-year="{{ post_year }}"
+        data-month="{{ post_month }}"
+        data-ym="{{ post_year }}-{{ post_month }}"
+        data-read="{{ read_min }}">
+        <a href="{{ post_link }}" class="post-card-link">
+          {% if post.cover or post.image %}
+          {% assign card_img = post.cover | default: post.image.path | default: post.image %}
+          <div class="post-card-image">
+            <img src="{{ card_img | relative_url }}" alt="{{ post_display_title | escape }}" loading="lazy">
+          </div>
+          {% else %}
+          <div class="post-card-image post-card-image-placeholder"></div>
+          {% endif %}
+          <div class="post-card-body">
+            <div class="post-card-kicker">
+              <span class="post-card-topic">{% if is_en %}{{ topic_label_en }}{% else %}{{ topic_label_zh }}{% endif %}</span>
+              <span class="post-card-date">{{ post.date | date: "%Y.%m.%d" }}</span>
+            </div>
+            <h3 class="post-card-title">{{ post_display_title | escape }}</h3>
+            {% if site.minima.show_excerpts and post_display_excerpt %}
+            <p class="post-card-excerpt">{{ post_display_excerpt | strip_html | truncate: 120 }}</p>
+            {% endif %}
+          </div>
+        </a>
+        <div class="post-card-share">{% include share-buttons-card.html post=post %}</div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <!-- View 2: Swiss Architectural Archive Index List -->
+  <div class="archive-index" id="archive-index-view" hidden>
+    {% for post in posts %}
+      {% if is_en and post.title_en %}
+        {% assign post_link = '/en' | append: post.url | relative_url %}
+        {% assign post_display_title = post.title_en %}
+      {% else %}
+        {% assign post_link = post.url | relative_url %}
+        {% assign post_display_title = post.title %}
+      {% endif %}
+
+      {% assign topic_slug = post.topic %}
+      {% unless topic_slug %}
+        {% assign slug_check = post.url | downcase %}
+        {% if slug_check contains 'design-role' %}
+          {% assign topic_slug = 'design-craft' %}
+        {% elsif slug_check contains 'virallab' or slug_check contains 'ai-native' or slug_check contains 'openclaw' or slug_check contains 'dreamworks' or slug_check contains 'five-tools' or slug_check contains 'labelle' %}
+          {% assign topic_slug = 'ai-building' %}
+        {% else %}
+          {% assign topic_slug = 'life-transition' %}
+        {% endif %}
+      {% endunless %}
+
+      {% if topic_slug == 'ai-building' %}
+        {% assign topic_label_zh = 'AI 与构建' %}{% assign topic_label_en = 'AI & Building' %}
+      {% elsif topic_slug == 'design-craft' %}
+        {% assign topic_label_zh = '设计与审美' %}{% assign topic_label_en = 'Design & Craft' %}
+      {% else %}
+        {% assign topic_label_zh = '转型与思考' %}{% assign topic_label_en = 'Life & Transition' %}
+      {% endif %}
+
+      {% assign post_year = post.date | date: "%Y" %}
+      {% assign post_month = post.date | date: "%m" %}
+      {% assign post_words = post.content | number_of_words %}
+      {% assign read_min = post_words | divided_by: 200 | at_least: 1 %}
+
+      <a href="{{ post_link }}" class="archive-index-row"
+        data-topic="{{ topic_slug }}"
+        data-year="{{ post_year }}"
+        data-month="{{ post_month }}"
+        data-ym="{{ post_year }}-{{ post_month }}">
+        <span class="archive-index-date">{{ post.date | date: "%Y.%m.%d" }}</span>
+        <span class="archive-index-topic">{% if is_en %}{{ topic_label_en }}{% else %}{{ topic_label_zh }}{% endif %}</span>
+        <span class="archive-index-title">{{ post_display_title | escape }}</span>
+        <span class="archive-index-read">{{ read_min }} min</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="archive-empty" id="archive-empty" hidden>
+    {% if is_en %}No essays match this filter yet.{% else %}当前筛选条件下暂时没有文章。{% endif %}
+  </div>
+
+  <script>
+  (function() {
+    var controls = document.getElementById('archive-controls');
+    var cardsView = document.getElementById('post-cards-view');
+    var indexView = document.getElementById('archive-index-view');
+    var emptyEl = document.getElementById('archive-empty');
+    var statusEl = document.getElementById('archive-status');
+    var yearWrap = document.getElementById('year-filters');
+    var monthSelect = document.getElementById('month-filter');
+    if (!controls || !cardsView || !indexView) return;
+
+    var isEn = controls.getAttribute('data-lang') === 'en';
+    var cards = Array.prototype.slice.call(cardsView.querySelectorAll('.post-card'));
+    var rows = Array.prototype.slice.call(indexView.querySelectorAll('.archive-index-row'));
+
+    var state = { topic: 'all', year: 'all', month: 'all', view: 'cards' };
+
+    var monthNamesEn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var topicCounts = { all: cards.length, 'ai-building': 0, 'design-craft': 0, 'life-transition': 0 };
+    var yearsSet = {};
+    var ymSet = {};
+
+    cards.forEach(function(c) {
+      var t = c.getAttribute('data-topic');
+      var y = c.getAttribute('data-year');
+      var m = c.getAttribute('data-month');
+      if (topicCounts[t] !== undefined) topicCounts[t]++;
+      yearsSet[y] = true;
+      ymSet[y + '-' + m] = true;
+    });
+
+    Object.keys(topicCounts).forEach(function(k) {
+      var badge = controls.querySelector('[data-count-topic="' + k + '"]');
+      if (badge) badge.textContent = topicCounts[k];
+    });
+
+    var years = Object.keys(yearsSet).sort().reverse();
+    years.forEach(function(y) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill';
+      btn.setAttribute('data-year', y);
+      btn.textContent = y;
+      yearWrap.appendChild(btn);
+    });
+
+    function populateMonths() {
+      var prev = state.month;
+      monthSelect.innerHTML = '';
+      var allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = isEn ? 'All Months' : '全部月份';
+      monthSelect.appendChild(allOpt);
+
+      var yms = Object.keys(ymSet).sort().reverse().filter(function(ym) {
+        return state.year === 'all' || ym.indexOf(state.year + '-') === 0;
+      });
+      yms.forEach(function(ym) {
+        var parts = ym.split('-');
+        var y = parts[0], mNum = parseInt(parts[1], 10);
+        var opt = document.createElement('option');
+        opt.value = ym;
+        opt.textContent = isEn ? (monthNamesEn[mNum - 1] + ' ' + y) : (y + ' 年 ' + mNum + ' 月');
+        monthSelect.appendChild(opt);
+      });
+
+      if (yms.indexOf(prev) !== -1) {
+        monthSelect.value = prev;
+      } else {
+        state.month = 'all';
+        monthSelect.value = 'all';
+      }
+    }
+
+    function matches(el) {
+      var t = el.getAttribute('data-topic');
+      var y = el.getAttribute('data-year');
+      var ym = el.getAttribute('data-ym');
+      if (state.topic !== 'all' && t !== state.topic) return false;
+      if (state.year !== 'all' && y !== state.year) return false;
+      if (state.month !== 'all' && ym !== state.month) return false;
+      return true;
+    }
+
+    function render() {
+      var visible = 0;
+      cards.forEach(function(c) {
+        var ok = matches(c);
+        c.style.display = ok ? '' : 'none';
+        if (ok) visible++;
+      });
+      rows.forEach(function(r) {
+        r.style.display = matches(r) ? '' : 'none';
+      });
+
+      cardsView.hidden = (state.view !== 'cards') || (visible === 0);
+      indexView.hidden = (state.view !== 'index') || (visible === 0);
+      emptyEl.hidden = visible > 0;
+
+      statusEl.textContent = isEn
+        ? (visible + (visible === 1 ? ' essay' : ' essays'))
+        : ('共 ' + visible + ' 篇');
+    }
+
+    controls.querySelectorAll('[data-topic]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        state.topic = btn.getAttribute('data-topic');
+        controls.querySelectorAll('[data-topic]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+        render();
+      });
+    });
+
+    yearWrap.addEventListener('click', function(e) {
+      var btn = e.target.closest('[data-year]');
+      if (!btn) return;
+      state.year = btn.getAttribute('data-year');
+      yearWrap.querySelectorAll('[data-year]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      populateMonths();
+      render();
+    });
+
+    monthSelect.addEventListener('change', function() {
+      state.month = monthSelect.value;
+      render();
+    });
+
+    controls.querySelectorAll('[data-view]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        state.view = btn.getAttribute('data-view');
+        controls.querySelectorAll('[data-view]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+        render();
+      });
+    });
+
+    populateMonths();
+    render();
+  })();
+  </script>
 {% endif %}
 </section>

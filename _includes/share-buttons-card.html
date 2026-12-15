@@ -1,25 +1,31 @@
 {% assign item = include.post %}
-{% if page.url contains '/en/' and item.title_en %}
-{% assign share_url = '/en' | append: item.url | prepend: site.baseurl | prepend: site.url %}
-{% else %}
-{% assign share_url = item.url | prepend: site.baseurl | prepend: site.url %}
-{% endif %}
+{% assign share_url_zh = item.url | prepend: site.baseurl | prepend: site.url %}
+{% assign share_url_en = '/en' | append: item.url | prepend: site.baseurl | prepend: site.url %}
 {% assign share_title_zh = item.title | default: item.title_en %}
 {% assign share_title_en = item.title_en | default: item.title %}
-<span class="share-wrap share-card" data-url="{{ share_url }}" data-title-zh="{{ share_title_zh | escape }}" data-title-en="{{ share_title_en | escape }}" onclick="event.stopPropagation(); event.preventDefault();">
+{% assign share_excerpt_zh = item.excerpt | strip_html | truncate: 110 %}
+{% assign share_excerpt_en = item.excerpt_en | default: item.excerpt | strip_html | truncate: 140 %}
+<span class="share-wrap share-card"
+  data-url="{{ share_url_zh }}"
+  data-url-en="{% if item.title_en %}{{ share_url_en }}{% endif %}"
+  data-title-zh="{{ share_title_zh | escape }}"
+  data-title-en="{{ share_title_en | escape }}"
+  data-excerpt-zh="{{ share_excerpt_zh | escape }}"
+  data-excerpt-en="{{ share_excerpt_en | escape }}"
+  onclick="event.stopPropagation(); event.preventDefault();">
   <div class="share-dropdown" onclick="event.stopPropagation(); event.preventDefault();">
     <button type="button" class="share-trigger share-trigger-card share-trigger-circle" aria-label="Share" aria-expanded="false" aria-haspopup="true">
-      <svg class="share-icon" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      <svg class="share-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
     </button>
     <div class="share-menu" role="menu" hidden>
-      <div class="share-menu-header">Share to</div>
-      <div class="share-menu-options">
-        <button type="button" class="share-option" data-platform="whatsapp" role="menuitem">WhatsApp</button>
-        <button type="button" class="share-option" data-platform="telegram" role="menuitem">Telegram</button>
-        <button type="button" class="share-option" data-platform="x" role="menuitem">X</button>
-        <button type="button" class="share-option" data-platform="linkedin" role="menuitem">LinkedIn</button>
-        <button type="button" class="share-option" data-platform="copy" role="menuitem">Copy link</button>
-      </div>
+      <div class="share-menu-header">Share Essay</div>
+      <button type="button" class="share-option" data-platform="wechat" role="menuitem">微信 / WeChat QR</button>
+      <button type="button" class="share-option" data-platform="snippet" role="menuitem">复制转发文案</button>
+      <button type="button" class="share-option" data-platform="x" role="menuitem">X</button>
+      <button type="button" class="share-option" data-platform="threads" role="menuitem">Threads</button>
+      <button type="button" class="share-option" data-platform="linkedin" role="menuitem">LinkedIn</button>
+      <button type="button" class="share-option" data-platform="telegram" role="menuitem">Telegram</button>
+      <button type="button" class="share-option" data-platform="copy" role="menuitem">Copy Link</button>
     </div>
   </div>
 </span>

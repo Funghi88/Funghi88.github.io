@@ -1,113 +1,235 @@
 <section class="hero-banner" id="hero-banner">
-  <canvas class="hero-banner-canvas" id="firework-canvas" aria-hidden="true"></canvas>
-  <p class="hero-banner-text hero-banner-caption" id="hero-banner-text">{{ include.text | default: "Be yourself and don't go with the flow." | escape }}</p>
+  <canvas class="hero-banner-canvas" id="meteor-canvas" aria-hidden="true"></canvas>
+  <p class="hero-banner-text hero-banner-caption" id="hero-banner-text">{{ include.text | default: "Simplicity holds depth — that is truth." | escape }}</p>
+  <p class="hero-banner-hint" aria-hidden="true">✦ &nbsp; Trace the sky</p>
 </section>
 
 <script>
-// Typewriter effect - one letter at a time, American keyboard style
+// Typewriter effect — refined editorial cadence
 (function() {
   var el = document.getElementById('hero-banner-text');
   if (!el) return;
   var text = el.textContent;
   el.textContent = '';
-  el.innerHTML = '';
   var cursor = document.createElement('span');
   cursor.className = 'typing-cursor';
   el.appendChild(cursor);
   var i = 0;
-  var speed = 85;
   function type() {
     if (i < text.length) {
       var span = document.createElement('span');
       span.textContent = text[i];
       el.insertBefore(span, cursor);
       i++;
-      setTimeout(type, speed + (Math.random() * 30 - 10));
+      setTimeout(type, 62 + (Math.random() * 24 - 8));
     } else {
       el.classList.add('typing-done');
     }
   }
-  setTimeout(type, 400);
+  setTimeout(type, 320);
 })();
-</script>
-<script>
+
+// Enhanced Couture Meteor Shower on Pink Sky (Pearl White + Ice-Blue tails echoing the blue sky below)
 (function() {
   'use strict';
-  var canvas = document.getElementById('firework-canvas');
-  if (!canvas) return;
-
+  var canvas = document.getElementById('meteor-canvas');
   var banner = document.getElementById('hero-banner');
+  if (!canvas || !banner) return;
+
   var ctx = canvas.getContext('2d');
-  var particles = [];
-  var lastEmit = 0;
-  var throttle = 22;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0;
+  var meteors = [];
+  var sparks = [];
+  var lastMove = 0;
+  var lastX = null, lastY = null;
 
   function resize() {
-    canvas.width = banner.offsetWidth;
-    canvas.height = banner.offsetHeight;
+    W = banner.offsetWidth;
+    H = banner.offsetHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function createParticle(x, y) {
-    var angle = Math.random() * Math.PI * 2;
-    var speed = 1.5 + Math.random() * 3.5;
-    return {
-      x: x, y: y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: 1,
-      decay: 0.01 + Math.random() * 0.01,
-      size: 3 + Math.random() * 4,
-      sparkle: Math.random() > 0.5
-    };
+  function spawnMeteor(x, y, vxOverride, vyOverride, scale) {
+    var s = scale || (0.85 + Math.random() * 0.75);
+    var angle = (Math.PI * 0.16) + (Math.random() * 0.14 - 0.07); // graceful diagonal sweep
+    var speed = (7.5 + Math.random() * 6.5) * s;
+    var vx = vxOverride !== undefined ? vxOverride : Math.cos(angle) * speed;
+    var vy = vyOverride !== undefined ? vyOverride : Math.sin(angle) * speed;
+    var isIceBlue = Math.random() > 0.42;
+    meteors.push({
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      len: (52 + Math.random() * 68) * s,
+      width: (1.35 + Math.random() * 1.15) * s,
+      life: 1.0,
+      decay: 0.018 + Math.random() * 0.014,
+      iceBlue: isIceBlue
+    });
   }
 
-  function emit(x, y) {
-    for (var i = 0; i < 22; i++) {
-      particles.push(createParticle(x, y));
-    }
+  function spawnSpark(x, y, iceBlue) {
+    var a = Math.random() * Math.PI * 2;
+    var sp = 0.4 + Math.random() * 1.6;
+    sparks.push({
+      x: x,
+      y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp + 0.15,
+      r: 0.9 + Math.random() * 1.4,
+      life: 1.0,
+      decay: 0.024 + Math.random() * 0.02,
+      iceBlue: iceBlue
+    });
   }
 
-  function animate() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (var i = particles.length - 1; i >= 0; i--) {
-      var p = particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life -= p.decay;
-      if (p.life <= 0) {
-        particles.splice(i, 1);
+  function drawStarFlare(x, y, r, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
+    ctx.moveTo(x, y - r); ctx.lineTo(x, y + r);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw meteors with silky tapered tails
+    for (var i = meteors.length - 1; i >= 0; i--) {
+      var m = meteors[i];
+      m.x += m.vx;
+      m.y += m.vy;
+      m.life -= m.decay;
+
+      if (Math.random() < 0.45 && m.life > 0.25) {
+        spawnSpark(m.x - m.vx * 1.4, m.y - m.vy * 1.4, m.iceBlue);
+      }
+
+      if (m.life <= 0 || m.x > W + 160 || m.y > H + 100) {
+        meteors.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = p.life;
-      ctx.fillStyle = p.sparkle ? 'rgba(255, 255, 255, 0.95)' : 'rgba(128, 208, 237, 0.9)';
+
+      var mag = Math.hypot(m.vx, m.vy) || 1;
+      var tx = m.x - (m.vx / mag) * m.len * m.life;
+      var ty = m.y - (m.vy / mag) * m.len * m.life;
+
+      var grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      grad.addColorStop(0, 'rgba(255, 255, 255, ' + (0.98 * m.life) + ')');
+      grad.addColorStop(0.28, m.iceBlue
+        ? 'rgba(136, 212, 238, ' + (0.78 * m.life) + ')'
+        : 'rgba(255, 245, 252, ' + (0.72 * m.life) + ')');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = m.width;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      // Luminous head dot + crisp 4-point star glint
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.96 * m.life) + ')';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.width * 1.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (m.life > 0.45) {
+        drawStarFlare(m.x, m.y, m.width * 3.1, m.life * 0.72);
+      }
+    }
+
+    // Draw trailing stardust micro-sparks
+    for (var j = sparks.length - 1; j >= 0; j--) {
+      var s = sparks[j];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= s.decay;
+      if (s.life <= 0) {
+        sparks.splice(j, 1);
+        continue;
+      }
+      ctx.fillStyle = s.iceBlue
+        ? 'rgba(130, 210, 238, ' + (s.life * 0.85) + ')'
+        : 'rgba(255, 255, 255, ' + (s.life * 0.9) + ')';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
   }
 
-  function loop() {
-    animate();
-    requestAnimationFrame(loop);
-  }
-
+  // Intense, tactile meteor shower response on mouse sweep
   banner.addEventListener('mousemove', function(e) {
     var now = Date.now();
-    if (now - lastEmit > throttle) {
-      lastEmit = now;
-      var rect = banner.getBoundingClientRect();
-      emit(e.clientX - rect.left, e.clientY - rect.top);
+    var rect = banner.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+
+    if (now - lastMove > 26) {
+      lastMove = now;
+      var dx = lastX !== null ? (x - lastX) : 6;
+      var dy = lastY !== null ? (y - lastY) : 2.5;
+      var dirSpeed = Math.hypot(dx, dy);
+      var count = dirSpeed > 18 ? 3 : 2;
+      for (var k = 0; k < count; k++) {
+        var jitterX = (Math.random() - 0.5) * 28;
+        var jitterY = (Math.random() - 0.5) * 18;
+        spawnMeteor(x + jitterX, y + jitterY, undefined, undefined, 0.75 + Math.random() * 0.65);
+      }
+      for (var p = 0; p < 5; p++) {
+        spawnSpark(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 12, Math.random() > 0.45);
+      }
+      lastX = x;
+      lastY = y;
     }
   });
 
+  banner.addEventListener('mouseleave', function() {
+    lastX = null;
+    lastY = null;
+  });
+
+  // Clicking unleashes a coordinated couture meteor shower cascade
   banner.addEventListener('click', function(e) {
     var rect = banner.getBoundingClientRect();
-    for (var i = 0; i < 30; i++) emit(e.clientX - rect.left, e.clientY - rect.top);
+    var cx = e.clientX - rect.left;
+    var cy = e.clientY - rect.top;
+    for (var i = 0; i < 14; i++) {
+      (function(idx) {
+        setTimeout(function() {
+          spawnMeteor(
+            cx + (Math.random() - 0.5) * 140,
+            Math.max(6, cy + (Math.random() - 0.5) * 60),
+            undefined,
+            undefined,
+            0.9 + Math.random() * 0.6
+          );
+        }, idx * 28);
+      })(i);
+    }
   });
+
+  // Gentle ambient meteors drifting across the pink sky
+  setInterval(function() {
+    if (document.hidden || meteors.length > 28) return;
+    spawnMeteor(Math.random() * W * 0.75, Math.random() * H * 0.45, undefined, undefined, 0.85);
+  }, 2400);
 
   window.addEventListener('resize', resize);
   resize();
-  loop();
+  frame();
 })();
 </script>

@@ -2,27 +2,59 @@
 layout: default
 ---
 {% assign post_url = page.url | prepend: site.baseurl | prepend: site.url %}
-{% comment %} Post spacing: set front matter spacing: relaxed (more) or spacing: compact (less). Omit for default. Use <div class="reading-spacer"></div> in content for extra breaks. {% endcomment %}
-{% assign spacing = page.spacing | default: 'default' %}
+{% assign spacing = page.spacing | default: 'relaxed' %}
+{% assign topic_slug = page.topic %}
+{% unless topic_slug %}
+  {% assign slug_check = page.url | downcase %}
+  {% if slug_check contains 'design-role' %}
+    {% assign topic_slug = 'design-craft' %}
+  {% elsif slug_check contains 'virallab' or slug_check contains 'ai-native' or slug_check contains 'openclaw' or slug_check contains 'dreamworks' or slug_check contains 'five-tools' or slug_check contains 'labelle' %}
+    {% assign topic_slug = 'ai-building' %}
+  {% else %}
+    {% assign topic_slug = 'life-transition' %}
+  {% endif %}
+{% endunless %}
+{% if topic_slug == 'ai-building' %}
+  {% assign topic_label_zh = 'AI 与构建' %}{% assign topic_label_en = 'AI & Building' %}
+{% elsif topic_slug == 'design-craft' %}
+  {% assign topic_label_zh = '设计与审美' %}{% assign topic_label_en = 'Design & Craft' %}
+{% else %}
+  {% assign topic_label_zh = '转型与思考' %}{% assign topic_label_en = 'Life & Transition' %}
+{% endif %}
+
+{% assign clean_post_path = page.url | remove_first: '/en' %}
+{% assign share_url_zh = clean_post_path | prepend: site.baseurl | prepend: site.url %}
+{% assign share_url_en = '/en' | append: clean_post_path | prepend: site.baseurl | prepend: site.url %}
+{% assign share_title_zh = page.title_zh | default: page.title %}
+{% assign share_title_en = page.title_en | default: page.title %}
+{% assign share_excerpt_zh = page.excerpt_zh | default: page.excerpt | strip_html | truncate: 110 %}
+{% assign share_excerpt_en = page.excerpt_en | default: page.excerpt | strip_html | truncate: 140 %}
+
 <article class="post content-paper post-spacing-{{ spacing }}" data-page-type="post">
   <header class="post-header post-header-above">
-    <h1 class="post-title" data-title-zh="{{ page.title_zh | default: page.title | escape }}" data-title-en="{{ page.title_en | default: page.title | escape }}">{{ page.title | escape }}</h1>
-    {% assign date_format = site.minima.date_format | default: "%b %-d, %Y" %}
+    <div class="post-kicker-line">
+      <span class="post-kicker-bar"></span>
+      <span class="lang-block content-zh">{{ topic_label_zh }}</span>
+      <span class="lang-block content-en">{{ topic_label_en }}</span>
+    </div>
+    <h1 class="post-title" data-title-zh="{{ share_title_zh | escape }}" data-title-en="{{ share_title_en | escape }}">{{ page.title | escape }}</h1>
+    {% assign date_format = site.minima.date_format | default: "%Y.%m.%d" %}
     {% assign words = page.content | number_of_words %}
     {% assign read_time = words | divided_by: 200 | at_least: 1 %}
     <div class="post-meta">
-      <span class="post-meta-text">{{ page.date | date: date_format }}{% if page.author %} · {{ page.author }}{% endif %} · {{ read_time }} min read</span>
+      <span class="post-meta-text">{{ page.date | date: "%Y.%m.%d" }}{% if page.author %} · {{ page.author }}{% endif %} · {{ read_time }} min read</span>
       <span class="post-meta-qr-share">
-        <span class="post-meta-qr" title="Scan to read on phone">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ post_url | url_encode }}" alt="QR code">
+        <span class="post-meta-qr" title="Scan to read on phone / 手机扫码阅读">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={{ post_url | url_encode }}" alt="QR code">
         </span>
         {% include share-buttons.html footer=true %}
       </span>
     </div>
   </header>
+
   {% if page.cover or page.image %}
   {% assign cover_img = page.cover | default: page.image.path | default: page.image %}
-  <p class="post-cover"><img src="{{ cover_img | relative_url }}" alt="" loading="lazy"></p>
+  <p class="post-cover"><img src="{{ cover_img | relative_url }}" alt="{{ page.title | escape }}" loading="lazy"></p>
   {% endif %}
 
   <div class="post-content">
@@ -37,16 +69,35 @@ layout: default
 
   <div class="like-share-row">
     <a href="#giscus-comments" class="like-btn">
-      <span class="like-btn-zh">觉得不错, 请安娜喝椰汁🥥</span>
-      <span class="like-btn-en">Like the article ❤️</span>
+      <span class="like-btn-zh">觉得有共鸣，请安娜喝杯椰汁 🥥</span>
+      <span class="like-btn-en">Leave a note below ✦</span>
     </a>
-    {% include share-buttons.html footer=true %}
+
+    <!-- Direct Multi-Platform Quick-Share Strip -->
+    <div class="share-bar share-wrap"
+      data-url="{{ share_url_zh }}"
+      data-url-en="{% if page.title_en %}{{ share_url_en }}{% endif %}"
+      data-title-zh="{{ share_title_zh | escape }}"
+      data-title-en="{{ share_title_en | escape }}"
+      data-excerpt-zh="{{ share_excerpt_zh | escape }}"
+      data-excerpt-en="{{ share_excerpt_en | escape }}">
+      <span class="share-bar-label">Share</span>
+      <button type="button" class="share-pill-btn share-option" data-platform="wechat">微信扫码</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="snippet">复制转发文案</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="x">X</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="threads">Threads</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="linkedin">LinkedIn</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="telegram">Telegram</button>
+      <button type="button" class="share-pill-btn share-option" data-platform="copy">Copy Link</button>
+      <button type="button" class="share-pill-btn share-option share-native-btn" data-platform="native" hidden>More…</button>
+    </div>
   </div>
 
   <footer class="post-footer">
-    <a href="{{ '/' | relative_url }}" class="post-back">← Back</a>
+    <a href="{{ '/' | relative_url }}" class="post-back">← All Essays</a>
   </footer>
 </article>
+
 <div class="content-separator"></div>
 <div class="discussion-paper content-paper">
   {% include giscus.html %}

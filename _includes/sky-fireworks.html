@@ -1,0 +1,210 @@
+<canvas id="sky-fireworks-canvas" aria-hidden="true"></canvas>
+<script>
+// Coordinated Couture Fireworks on the Glacier-Blue Sky
+// Echoes the Rose Pink (#F0BBDD / #D9468F) of the Hero Banner above so pink & blue skies feel unified.
+(function() {
+  'use strict';
+  var canvas = document.getElementById('sky-fireworks-canvas');
+  if (!canvas) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var ctx = canvas.getContext('2d');
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0;
+  var rockets = [];
+  var bursts = [];
+  var lastTrail = 0;
+
+  // Palette borrows the exact couture pinks from the header + pearl white & champagne silver
+  var palette = [
+    [217, 70, 143],   // Couture Barbie Pink (#D9468F)
+    [240, 187, 221],  // Hero Blush Rose (#F0BBDD)
+    [232, 132, 186],  // Soft Silk Rose
+    [122, 196, 224],  // Glacier Sky Accent
+    [255, 255, 255]   // Pearl White
+  ];
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function isInBlueSky(clientY) {
+    var banner = document.getElementById('hero-banner');
+    if (!banner) return true;
+    var rect = banner.getBoundingClientRect();
+    return clientY > rect.bottom - 12;
+  }
+
+  function bloomFirework(x, y, intensity) {
+    var scale = intensity || 1.0;
+    var count = Math.floor((22 + Math.random() * 14) * scale);
+    var primary = palette[Math.floor(Math.random() * 3)]; // always anchored in pink/rose!
+    var secondary = palette[3 + Math.floor(Math.random() * 2)]; // sky or pearl highlight
+
+    for (var i = 0; i < count; i++) {
+      var angle = (Math.PI * 2 * i) / count + (Math.random() * 0.18 - 0.09);
+      var ringLayer = (i % 2 === 0) ? 1.0 : 0.62;
+      var speed = (1.6 + Math.random() * 2.5) * ringLayer * scale;
+      var col = (i % 3 === 0) ? secondary : primary;
+      bursts.push({
+        x: x,
+        y: y,
+        px: x,
+        py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: (1.1 + Math.random() * 1.1) * scale,
+        life: 1.0,
+        decay: 0.011 + Math.random() * 0.010,
+        color: col,
+        gravity: 0.028
+      });
+    }
+  }
+
+  function launchRocket(targetX, targetY, intensity) {
+    var startY = Math.min(H + 10, targetY + 110 + Math.random() * 90);
+    var startX = targetX + (Math.random() - 0.5) * 40;
+    var steps = 26;
+    rockets.push({
+      x: startX,
+      y: startY,
+      px: startX,
+      py: startY,
+      vx: (targetX - startX) / steps,
+      vy: (targetY - startY) / steps,
+      targetY: targetY,
+      intensity: intensity || 1.0,
+      life: 1.0
+    });
+  }
+
+  function emitSoftDust(x, y) {
+    var col = palette[Math.floor(Math.random() * 3)];
+    var a = Math.random() * Math.PI * 2;
+    var sp = 0.25 + Math.random() * 0.85;
+    bursts.push({
+      x: x,
+      y: y,
+      px: x,
+      py: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 0.2,
+      r: 0.85 + Math.random() * 0.9,
+      life: 0.72,
+      decay: 0.022 + Math.random() * 0.016,
+      color: col,
+      gravity: 0.012
+    });
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Rising delicate silk rockets
+    for (var r = rockets.length - 1; r >= 0; r--) {
+      var rk = rockets[r];
+      rk.px = rk.x;
+      rk.py = rk.y;
+      rk.x += rk.vx;
+      rk.y += rk.vy;
+
+      ctx.strokeStyle = 'rgba(217, 70, 143, 0.42)';
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rk.px, rk.py);
+      ctx.lineTo(rk.x, rk.y);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(rk.x, rk.y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (rk.y <= rk.targetY) {
+        bloomFirework(rk.x, rk.y, rk.intensity);
+        rockets.splice(r, 1);
+      }
+    }
+
+    // Blooming couture peony/willow sparks
+    for (var i = bursts.length - 1; i >= 0; i--) {
+      var b = bursts[i];
+      b.px = b.x;
+      b.py = b.y;
+      b.vx *= 0.972;
+      b.vy = b.vy * 0.972 + b.gravity;
+      b.x += b.vx;
+      b.y += b.vy;
+      b.life -= b.decay;
+
+      if (b.life <= 0) {
+        bursts.splice(i, 1);
+        continue;
+      }
+
+      var c = b.color;
+      var alpha = Math.max(0, b.life * 0.78);
+
+      // Fine trailing hairline tail
+      ctx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (alpha * 0.65) + ')';
+      ctx.lineWidth = b.r * 0.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.px, b.py);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Delicate glowing star tip
+      ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * (0.45 + b.life * 0.55), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // Subtle rose-pearl stardust trail when gliding over the blue negative space
+  document.addEventListener('mousemove', function(e) {
+    if (!isInBlueSky(e.clientY)) return;
+    if (e.target.closest('.content-paper, .post-card, .archive-controls, .archive-index, .search-overlay-content')) return;
+    var now = Date.now();
+    if (now - lastTrail > 48) {
+      lastTrail = now;
+      emitSoftDust(e.clientX, e.clientY);
+      if (Math.random() < 0.14 && bursts.length < 180) {
+        bloomFirework(e.clientX, e.clientY, 0.52);
+      }
+    }
+  });
+
+  // Click anywhere in the blue negative space to bloom a graceful rose firework
+  document.addEventListener('click', function(e) {
+    if (!isInBlueSky(e.clientY)) return;
+    if (e.target.closest('a, button, input, select, .content-paper, .post-card, .archive-controls, .archive-index, .share-menu, .wechat-modal-card')) return;
+    launchRocket(e.clientX, e.clientY, 0.95);
+  });
+
+  // Calm ambient rose firework in the far side margins every ~5.8s to echo the pink sky above
+  setInterval(function() {
+    if (document.hidden || W < 960 || bursts.length > 140) return;
+    var onLeft = Math.random() > 0.5;
+    var marginW = Math.max(60, (W - 1180) / 2);
+    var fx = onLeft
+      ? (24 + Math.random() * Math.max(40, marginW - 20))
+      : (W - 24 - Math.random() * Math.max(40, marginW - 20));
+    var fy = Math.max(240, H * 0.28 + Math.random() * (H * 0.45));
+    launchRocket(fx, fy, 0.72);
+  }, 5800);
+
+  window.addEventListener('resize', resize);
+  resize();
+  frame();
+})();
+</script>

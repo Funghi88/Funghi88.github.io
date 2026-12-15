@@ -1,29 +1,101 @@
+<div class="wechat-modal" id="wechat-share-modal" hidden>
+  <div class="wechat-modal-card">
+    <button type="button" class="wechat-modal-close" id="wechat-modal-close" aria-label="Close">×</button>
+    <h3 class="wechat-modal-title">微信扫码阅读与转发</h3>
+    <p class="wechat-modal-sub">打开微信「扫一扫」，即可在手机打开并转发给好友或朋友圈</p>
+    <img class="wechat-modal-qr" id="wechat-modal-qr" src="" alt="WeChat QR Code">
+    <button type="button" class="share-pill-btn" id="wechat-copy-snippet">一键复制配文与链接</button>
+  </div>
+</div>
+<div class="share-toast" id="share-toast" role="status" aria-live="polite"></div>
+
 <script>
 (function() {
+  var toastEl = document.getElementById('share-toast');
+  var modalEl = document.getElementById('wechat-share-modal');
+  var modalQr = document.getElementById('wechat-modal-qr');
+  var modalClose = document.getElementById('wechat-modal-close');
+  var modalCopyBtn = document.getElementById('wechat-copy-snippet');
+  var toastTimer = null;
+  var activeModalSnippet = '';
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('visible');
+    }, 2000);
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast(okMsg);
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(okMsg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  if (modalClose && modalEl) {
+    modalClose.addEventListener('click', function() { modalEl.hidden = true; });
+    modalEl.addEventListener('click', function(e) {
+      if (e.target === modalEl) modalEl.hidden = true;
+    });
+  }
+  if (modalCopyBtn) {
+    modalCopyBtn.addEventListener('click', function() {
+      if (activeModalSnippet) {
+        copyText(activeModalSnippet, '已复制微信配文与链接 ✓');
+      }
+    });
+  }
+
+  if (navigator.share) {
+    document.querySelectorAll('.share-native-btn').forEach(function(b) { b.hidden = false; });
+  }
+
   document.addEventListener('click', function(e) {
     if (e.target.closest('.share-wrap')) return;
     document.querySelectorAll('.share-menu').forEach(function(m) { m.hidden = true; });
     document.querySelectorAll('.share-trigger').forEach(function(t) { t.setAttribute('aria-expanded', 'false'); });
   });
+
   document.querySelectorAll('.share-wrap[data-url]').forEach(function(wrap) {
     var urlEn = wrap.getAttribute('data-url-en');
     var urlZh = wrap.getAttribute('data-url');
     var titleZh = wrap.getAttribute('data-title-zh') || '';
     var titleEn = wrap.getAttribute('data-title-en') || '';
+    var excerptZh = wrap.getAttribute('data-excerpt-zh') || '';
+    var excerptEn = wrap.getAttribute('data-excerpt-en') || '';
     var trigger = wrap.querySelector('.share-trigger');
     var menu = wrap.querySelector('.share-menu');
-    if (!trigger || !menu) return;
-    function getUrl() { return (document.documentElement.lang === 'en' && urlEn) ? urlEn : urlZh; }
-    function getTitle() { return document.documentElement.lang === 'en' ? titleEn : titleZh; }
-    trigger.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var isOpen = !menu.hidden;
-      document.querySelectorAll('.share-menu').forEach(function(m) { m.hidden = true; });
-      document.querySelectorAll('.share-trigger').forEach(function(t) { t.setAttribute('aria-expanded', 'false'); });
-      if (!isOpen) { menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); }
-    });
+
+    function isEnMode() { return document.documentElement.lang === 'en'; }
+    function getUrl() { return (isEnMode() && urlEn) ? urlEn : urlZh; }
+    function getTitle() { return isEnMode() ? (titleEn || titleZh) : (titleZh || titleEn); }
+    function getExcerpt() { return isEnMode() ? (excerptEn || excerptZh) : (excerptZh || excerptEn); }
+
+    if (trigger && menu) {
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var isOpen = !menu.hidden;
+        document.querySelectorAll('.share-menu').forEach(function(m) { m.hidden = true; });
+        document.querySelectorAll('.share-trigger').forEach(function(t) { t.setAttribute('aria-expanded', 'false'); });
+        if (!isOpen) { menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); }
+      });
+    }
+
     wrap.addEventListener('click', function(e) { e.stopPropagation(); });
+
     wrap.querySelectorAll('.share-option').forEach(function(el) {
       el.addEventListener('click', function(e) {
         e.preventDefault();
@@ -31,19 +103,42 @@
         var platform = el.getAttribute('data-platform');
         var url = getUrl();
         var title = getTitle();
+        var excerpt = getExcerpt();
+        var snippet = '「' + title + '」\n' + (excerpt ? excerpt + '\n' : '') + url;
+        var snippetEn = title + '\n' + (excerpt ? excerpt + '\n' : '') + url;
+
         var shareUrl = '';
-        if (platform === 'whatsapp') shareUrl = 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + url);
-        else if (platform === 'telegram') shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(title);
-        else if (platform === 'x') shareUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url);
-        else if (platform === 'linkedin') shareUrl = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url);
-        if (shareUrl) window.open(shareUrl, '_blank', 'noopener,noreferrer,width=550,height=420');
-        if (platform === 'copy') {
-          navigator.clipboard.writeText(url).then(function() {
-            el.textContent = 'Copied!';
-            setTimeout(function() { el.textContent = 'Copy link'; }, 1500);
-          });
+        if (platform === 'x') {
+          shareUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url);
+        } else if (platform === 'threads') {
+          shareUrl = 'https://www.threads.net/intent/post?text=' + encodeURIComponent(title + ' ' + url);
+        } else if (platform === 'linkedin') {
+          shareUrl = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url);
+        } else if (platform === 'telegram') {
+          shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(title);
+        } else if (platform === 'whatsapp') {
+          shareUrl = 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + url);
+        } else if (platform === 'wechat') {
+          if (modalEl && modalQr) {
+            modalQr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(url);
+            activeModalSnippet = isEnMode() ? snippetEn : snippet;
+            modalEl.hidden = false;
+          }
+        } else if (platform === 'snippet') {
+          copyText(isEnMode() ? snippetEn : snippet, isEnMode() ? 'Snippet & link copied ✓' : '已复制标题、导语与链接，可直接粘贴到小红书/朋友圈 ✓');
+        } else if (platform === 'copy') {
+          copyText(url, isEnMode() ? 'Link copied ✓' : '链接已复制 ✓');
+        } else if (platform === 'native' && navigator.share) {
+          navigator.share({ title: title, text: excerpt, url: url }).catch(function() {});
         }
-        menu.hidden = true; trigger.setAttribute('aria-expanded', 'false');
+
+        if (shareUrl) {
+          window.open(shareUrl, '_blank', 'noopener,noreferrer,width=580,height=480');
+        }
+        if (menu && trigger) {
+          menu.hidden = true;
+          trigger.setAttribute('aria-expanded', 'false');
+        }
       });
     });
   });

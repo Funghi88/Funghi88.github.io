@@ -49,6 +49,8 @@ Dir.glob(File.join(POSTS_DIR, '*.md')).each do |path|
     'permalink' => "/en/#{cat}/#{year}/#{month}/#{day}/#{slugified}.html"
   }
   en_fm['author'] = data['author'] if data['author']
+  en_fm['topic'] = data['topic'] if data['topic']
+  en_fm['spacing'] = data['spacing'] if data['spacing']
 
   File.write(out_path, en_fm.to_yaml + "---\n" + body)
   puts "Generated #{out_path}"
