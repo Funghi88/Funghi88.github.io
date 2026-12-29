@@ -5,8 +5,8 @@ title_en: "Once You Say Yes, Stop Measuring the Work by the Fee"
 date: 2026-12-30 01:30:00 +0800
 category: Writing
 topic: life-transition
-excerpt: 晚上回到房间，躺在沙发上翻开方言的《第二天：金钱进化论》，只读了致谢和第一章的第一节小故事，却忽然觉得脊背发凉。我想把今天经历的挣扎留成日后生活里的一个锚点：只要协议达成、我答应了对方，自此以后，就不再用金钱去衡量交付的品质。
-excerpt_en: Late tonight on the sofa, reading just the opening pages of Fang Yan's The Second Day sent a sudden chill down my back. I want to anchor today as a clear personal rule: once I give my word to someone, money stops being the ruler I measure the quality of my work against.
+excerpt: "晚上回到房间，躺在沙发上翻开方言的《第二天：金钱进化论》，只读了致谢和第一章的第一节小故事，却忽然觉得脊背发凉。我想把今天经历的挣扎留成日后生活里的一个锚点：只要协议达成、我答应了对方，自此以后，就不再用金钱去衡量交付的品质。"
+excerpt_en: "Late tonight on the sofa, reading just the opening pages of Fang Yan's The Second Day sent a sudden chill down my back. I want to anchor today as a clear personal rule: once I give my word to someone, money stops being the ruler I measure the quality of my work against."
 cover: /assets/images/posts/2026-12-30-once-you-say-yes/cover.jpg
 image:
   path: /assets/images/posts/2026-12-30-once-you-say-yes/cover.jpg
